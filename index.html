@@ -2,7 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="فندق الأحلام">
 <title>فندق الأحلام</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
@@ -16,7 +24,10 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{font-family:Tajawal,Tahoma,sans-serif;background:radial-gradient(130% 70% at 50% 0,#fbf3e3,var(--bg) 60%,#e2cda7);color:var(--ink);min-height:100vh;user-select:none;-webkit-user-select:none;overflow-x:clip}
-.wrap{max-width:760px;margin:0 auto;padding:10px 12px 40px}
+.wrap{max-width:760px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.inst{border:0;border-radius:999px;min-height:40px;padding:0 14px;font:800 14px Cairo;background:linear-gradient(#45b06f,#2f8f57);color:#fff;box-shadow:0 3px 0 #1d643b;cursor:pointer;white-space:nowrap}
+.mbox.wide{max-width:960px}
+.visit svg{width:100%;height:auto;display:block;border-radius:16px;background:linear-gradient(#9fd3f2,#d6eefa 55%,#eef6ea)}
 h1,h2,h3{font-family:Cairo,Tahoma,sans-serif;margin:0}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .brand{flex:1;display:flex;flex-direction:column}
@@ -44,6 +55,7 @@ svg.anim .twk{transform-box:view-box;animation:twk 1.6s ease-in-out infinite}@ke
 .view.moving svg.anim *{animation-play-state:paused}
 svg.anim.still *{animation:none!important}
 svg.anim .rsp{transform-box:view-box;animation:rsp 1.4s ease-in-out infinite alternate}@keyframes rsp{to{transform:translateY(-6px)}}
+svg.anim .evp{transform-box:view-box;animation:evp .6s ease-in-out infinite alternate}@keyframes evp{to{transform:scale(1.06)}}
 .zoom{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
 .zoom button{width:42px;height:42px;border:0;border-radius:12px;background:rgba(255,250,241,.95);box-shadow:0 2px 0 var(--line);font:900 22px Cairo;color:var(--ink);cursor:pointer}
 .vlabel{z-index:3;position:absolute;top:10px;right:10px;background:rgba(255,250,241,.94);border-radius:12px;padding:4px 12px;font:800 15px Cairo}
@@ -192,6 +204,7 @@ svg .ap{animation:ap .7s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;t
  <div class="acct" id="acct"></div>
  <div class="top">
   <div class="brand"><h1>فندق الأحلام</h1><div class="stars" id="pstars"></div><div class="ttl" id="ttl"></div></div>
+  <button class="inst" id="instBtn" hidden>ثبّت اللعبة</button>
   <button class="gift" id="giftBtn" aria-label="المكافأة اليومية"><span class="dot"></span></button>
   <div class="pill" id="coins"><span class="ci"></span><span id="cv">0</span></div>
  </div>
@@ -532,7 +545,7 @@ let USER=null,STARTED=false,pushT=null,dirty=false;
 if(!CLOUD){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(DEF(),d)}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY+(USER?'_'+USER.id:''),JSON.stringify(S))}catch(e){}if(CLOUD&&USER){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,2500)}};
 async function push(){if(!CLOUD||!USER||!dirty)return;dirty=false;setCloud('saving');const {error}=await sb.from('saves').upsert({user_id:USER.id,username:USER.name,data:S,updated_at:new Date().toISOString()});setCloud(error?'err':'ok');if(error)dirty=true;else pushLB()}
-let lbT=0;async function pushLB(force){if(!CLOUD||!USER)return;if(!force&&Date.now()-lbT<20000)return;lbT=Date.now();try{await sb.from('leaderboard').upsert({user_id:USER.id,username:USER.name,stars:+palaceStars().toFixed(2),lux:Math.round(ROOMS.reduce((a,r)=>a+roomLux(r),0)),earned:Math.round(S.earned),updated_at:new Date().toISOString()})}catch(e){}}
+let lbT=0;async function pushLB(force){if(!CLOUD||!USER)return;if(!force&&Date.now()-lbT<20000)return;lbT=Date.now();const row={user_id:USER.id,username:USER.name,stars:+palaceStars().toFixed(2),lux:Math.round(ROOMS.reduce((a,r)=>a+roomLux(r),0)),earned:Math.round(S.earned),updated_at:new Date().toISOString()};try{if(LB_SNAP){const {error}=await sb.from('leaderboard').upsert({...row,snap:{tiers:S.tiers,decor:S.decor,staff:S.staff,rent:S.rent,title:S.title}});if(error&&/snap/i.test(error.message||'')){LB_SNAP=false;await sb.from('leaderboard').upsert(row)}}else await sb.from('leaderboard').upsert(row)}catch(e){}}
 function setCloud(s){const e=document.getElementById('cloud');if(!e)return;e.textContent={saving:'☁ يحفظ…',ok:'☁ محفوظ',err:'☁ تعذّر الحفظ'}[s];e.className='cloud '+s}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
 window.addEventListener('pagehide',push);
@@ -618,16 +631,16 @@ function worldSVG(){
  const low=(k)=>LOW[k].map(([x,y,w,d,o])=>{const t=tierOf(o+'_wall');return slotG(SL[o+'_wall'],bx(x,y,0,w,d,.75,WALLC[t])+(t===4?bx(x-.02,y-.02,.75,w+.04,d+.04,.05,G):bx(x-.02,y-.02,.75,w+.04,d+.04,.04,'#f6efe2',{nf:1})))}).join('');
  const suiteItems=id=>`<g data-room="${id}">${['rug','wardrobe','bed'].map(k=>drawSlot(id+'_'+k)).join('')}${guest(id)}${['lamp','sofa','decor'].map(k=>drawSlot(id+'_'+k)).join('')}</g>`;
  s+=suiteItems('A')+low('a');
- s+=`<g data-room="H">${columns(0)}${drawSlot('H_plants',0)}${drawSlot('H_fountain')}${drawSlot('H_chand')}${reception()}${staffOn('clean')?personK(8.6,5.3,'clean'):''}${staffOn('mgr')?personK(11.4,5.6,'mgr'):''}${columns(1)}${drawSlot('H_plants',1)}</g>`+low('b');
+ s+=`<g data-room="H">${columns(0)}${drawSlot('H_plants',0)}${drawSlot('H_fountain')}${drawSlot('H_chand')}${reception()}${animL(walker([[7.8,6.35],[12.2,6.35],[12.2,5.9],[7.8,5.9]],personK(7.8,6.35,'bell'),16,.2))}${staffOn('clean')?animL(walker([[6.8,1.9],[6.8,4.8],[7.6,4.8],[7.6,1.9]],personK(6.8,1.9,'clean'),12,.5)):''}${staffOn('mgr')?personK(11.4,5.6,'mgr'):''}${columns(1)}${drawSlot('H_plants',1)}</g>`+low('b');
  s+=suiteItems('B')+low('c');
  s+=`<g data-room="M">${drawSlot('M_rug')}${drawSlot('M_seat')}${drawSlot('M_table')}${drawSlot('M_decor')}${drawSlot('M_chand')}</g>`+low('d');
- s+=`<g data-room="D">${drawSlot('D_buffet')}${drawSlot('D_chairs',0)}${drawSlot('D_table')}${drawSlot('D_chairs',1)}${drawSlot('D_decor')}${staffOn('chef')?personK(12.2,13.2,'chef'):''}${drawSlot('D_chand')}</g>`+low('e');
+ s+=`<g data-room="D">${drawSlot('D_buffet')}${drawSlot('D_chairs',0)}${drawSlot('D_table')}${drawSlot('D_chairs',1)}${drawSlot('D_decor')}${animL(walker([[7.55,8.75],[12.85,8.75],[12.85,12.45],[7.55,12.45]],personK(7.55,8.75,'waiter'),14,.3))}${staffOn('chef')?animL(walker([[8.8,8.1],[11.4,8.1]],personK(8.8,8.1,'chef'),10,.6)):''}${drawSlot('D_chand')}</g>`+low('e');
  s+=suiteItems('C')+low('f');
  // entrance steps & door lanterns
  s+=bx(9,14.45,-.3,2,.42,.2,'#efe7d8')+bx(9,14.87,-.3,2,.4,.1,'#e6dccb')+bx(8.55,14.2,0,.3,.3,1.5,'#eadcc0')+bx(11.15,14.2,0,.3,.3,1.5,'#eadcc0')+glow(8.7,14.35,1.65,30)+glow(11.3,14.35,1.65,30)+cyl(8.7,14.35,1.5,.12,.25,'#f6d77a')+cyl(11.3,14.35,1.5,.12,.25,'#f6d77a');
  // garden (lowered)
  GOFF=GD;
- s+=`<g data-room="G" transform="translate(0 ${GD})">${drawSlot('G_pool')}${drawSlot('G_lounge')}${drawSlot('G_park')}${drawSlot('G_lights')}${seasonDecor('garden')}${tourists()}${staffOn('guide')?personK(10.5,17.2,'guide'):''}${drawSlot('G_palms')}</g>`+seasonDecor('house');
+ s+=`<g data-room="G" transform="translate(0 ${GD})">${drawSlot('G_pool')}${drawSlot('G_lounge')}${drawSlot('G_park')}${drawSlot('G_lights')}${seasonDecor('garden')}${tourists()}${animL(walker([[13.2,17.2],[14.4,17.2],[14.4,19.2],[13.2,19.2]],personK(13.2,17.2,'gard'),8,.1))}${staffOn('guide')?animL(walker([[10.5,16.5],[10.5,22.5]],personK(10.5,16.5,'guide'),12,.4)):''}${drawSlot('G_palms')}</g>`+seasonDecor('house');
  // perimeter front wall + gate
  s+=`<g transform="translate(0 ${GD})">`+bx(21.85,14.6,0,.25,11.25,.9,'#eadcc0')+bx(-1.1,25.6,0,9.2,.25,.9,'#eadcc0')+bx(11.9,25.6,0,10.2,.25,.9,'#eadcc0')+bx(8.1,25.4,0,.5,.6,2.4,'#e4d3b2')+bx(11.4,25.4,0,.5,.6,2.4,'#e4d3b2')+bx(8.0,25.35,2.4,3.9,.7,.4,'#eadcc0')+arch({k:'y',c:26.06},8.6,11.4,1.4,2.4,'none','stroke="#d4a73a" stroke-width="3"')+bx(9.75,25.4,2.8,.4,.6,.25,G)+glow(8.35,25.7,2.9,34)+glow(11.65,25.7,2.9,34)+cyl(8.35,25.7,2.8,.14,.3,'#f6d77a')+cyl(11.65,25.7,2.8,.14,.3,'#f6d77a')+`</g>`;
  GOFF=0;
@@ -636,7 +649,7 @@ function worldSVG(){
   s+=`<rect x="-3000" y="-3000" width="9000" height="9000" fill="#0b1336" opacity=".55" pointer-events="none"/><g opacity=".55" pointer-events="none">${LIGHTS.join('')}</g>`;
  }
  LIGHTS=null;
- s+=animL(`<g style="pointer-events:auto">${tixBadge()}${['A','B','C'].map(badge).join('')}</g>`+['A','B','C'].map(rsSVG).join(''));
+ s+=animL(`<g style="pointer-events:auto">${tixBadge()}${['A','B','C'].map(badge).join('')}</g>`+['A','B','C'].map(rsSVG).join('')+evSVG());
  return s;
 }
 let sel=null;
@@ -683,6 +696,7 @@ $('zin').onclick=()=>zoomBy(.75);$('zout').onclick=()=>zoomBy(1.33);$('zfit').on
 function tap(cx,cy){const svg=view.querySelector('svg.world');svg.style.pointerEvents='auto';const el=document.elementFromPoint(cx,cy);if(!el)return;
  const c=el.closest('[data-collect]');if(c){collect(c.dataset.collect);return}
  const tx=el.closest('[data-tix]');if(tx){collectTix();return}
+ const ev=el.closest('[data-ev]');if(ev){fixEV();return}
  const rs=el.closest('[data-rs]');if(rs){serveRS(rs.dataset.rs);return}
  const s=el.closest('[data-slot]');const r=el.closest('[data-room]');
  if(s){const sl=SL[s.dataset.slot];if(sel!==sl.roomId)focusRoom(sl.roomId);openShop(sl.id);return}
@@ -748,6 +762,18 @@ function rent(id,d){if(S.rent[id])return;const r=RM[id],D=DURS[d];const amt=Math
 function collect(id){const rt=S.rent[id];if(!rt||rt.end>Date.now())return;S.coins+=rt.amt;S.earned+=rt.amt;delete S.rent[id];bump('collect');bump('earn',rt.amt);save();renderWorld();renderPanel();bumpCoins();toast(`${COIN} استلمت ${fmt(rt.amt)} من ${RM[id].name}`);checkAch()}
 function openDaily(){const ready=dailyReady();const streak=ready?(S.daily.last===yday()?S.daily.streak%7+1:1):S.daily.streak;
  modal(`<div class="center"><div class="av">${GIFT}</div><h2>المكافأة اليومية</h2><div class="sub">ادخل كل يوم والمكافأة تكبر، وبعد اليوم السابع ترجع من أول</div></div><div class="days">${[1,2,3,4,5,6,7].map(n=>`<div class="${n<streak||(!ready&&n===streak)?'ok':n===streak&&ready?'now':''}">يوم ${n}${COIN}${fmt(dailyAmt(n))}</div>`).join('')}</div><div class="mfoot">${ready?`<button class="btn g" id="claim">${COIN} استلم ${fmt(dailyAmt(streak))}</button>`:'<button class="btn s" disabled>استلمتها اليوم — ارجع بكرة</button>'}<button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;const c=m.querySelector('#claim');if(c)c.onclick=()=>{S.coins+=dailyAmt(streak);S.daily={last:today(),streak};save();closeModal();renderPanel();bumpCoins();toast(`${COIN} +${fmt(dailyAmt(streak))} مكافأة اليوم ${streak}`)}})}
+// ===== install as app =====
+const REAL=location.protocol==='https:'&&!/claude|anthropic/i.test(location.hostname);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEvt=null;
+function showInst(){if(REAL&&!STANDALONE)$('instBtn').hidden=false}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;showInst()});
+window.addEventListener('appinstalled',()=>{$('instBtn').hidden=true;toast('تم تثبيت اللعبة على جهازك')});
+if(IOS)showInst();else setTimeout(showInst,4000);
+$('instBtn').onclick=async()=>{if(instEvt){instEvt.prompt();const r=await instEvt.userChoice;if(r.outcome==='accepted')$('instBtn').hidden=true;instEvt=null;return}
+ modal(`<div class="center"><div class="av"><img src="/icon-192.png" alt="" style="width:84px;height:84px;border-radius:20px"></div><h2>ثبّت فندق الأحلام</h2></div><div class="list">${IOS?`<div class="it"><div class="tx"><b>١. اضغط زر المشاركة</b><small>المربع اللي طالع منه سهم، تحت الشاشة في سفاري</small></div></div><div class="it"><div class="tx"><b>٢. اختر «إضافة إلى الشاشة الرئيسية»</b><small>انزل شوي في القائمة لين تلقاه</small></div></div><div class="it"><div class="tx"><b>٣. اضغط «إضافة»</b><small>وتطلع أيقونة اللعبة مع تطبيقاتك وتفتح بملء الشاشة</small></div></div>`:`<div class="it"><div class="tx"><b>١. افتح قائمة المتصفح</b><small>الثلاث نقاط فوق</small></div></div><div class="it"><div class="tx"><b>٢. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</b><small>وتطلع أيقونة اللعبة مع تطبيقاتك</small></div></div>`}</div><div class="mfoot"><button class="btn s" id="closeBtn">تمام</button></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal)};
+if(REAL&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 $('giftBtn').innerHTML+=GIFT;$('giftBtn').onclick=openDaily;
 document.querySelector('#coins .ci').innerHTML=COIN;
 // ================= features =================
@@ -765,14 +791,20 @@ function hire(id){const st=STAFF.find(s=>s.id===id);if(S.coins<st.cost)return;S.
 function staffSummary(){const on=STAFF.filter(s=>staffOn(s.id));return on.length?`<div class="impact">الموظفون الحين: ${on.map(s=>`<b>${s.name}</b> (${clock(S.staff[s.id]-Date.now())})`).join('، ')}</div>`:''}
 function reception(){return personK(12.6,3.75,'rec')+bx(11.85,4.15,0,1.7,.6,1.0,'#5d3a22')+bx(11.8,4.1,1.0,1.8,.7,.08,'#f2efe9')+bx(11.85,4.15,.1,1.7,.6,.06,G)+pr({k:'y',c:4.751},12.0,13.4,.25,.85,'none',`stroke="${GC}" stroke-width="2"`)+dot(12.2,4.4,1.12,4,G)+bx(13.0,4.25,1.08,.3,.2,.22,'#2f2114')}
 function hotelSign(){const st=Math.floor(palaceStars()+.05);const [X,Y]=P(8.5,-.15,H+.45);const w=(11.5-8.5)*C_*S_;return `<g transform="matrix(.866 .5 0 1 ${X.toFixed(1)} ${Y.toFixed(1)})"><rect x="0" y="-46" width="${(3*S_).toFixed(0)}" height="46" rx="6" fill="#2f2114" stroke="#d4a73a" stroke-width="3"/><text x="${(1.5*S_).toFixed(0)}" y="-22" text-anchor="middle" font-family="Cairo,Tahoma" font-weight="900" font-size="19" fill="${NIGHT?'#ffe27a':'#f1c84a'}">فندق الأحلام</text><text x="${(1.5*S_).toFixed(0)}" y="-6" text-anchor="middle" font-size="12" fill="#f1c84a">${'★'.repeat(Math.max(1,st))}</text></g>`+(NIGHT?glow(10,-.15,H+.8,70):'')}
-function personK(x,y,k){const [X,Y]=P(x,y,0);const C={rec:{b:'#22324f',h:'#fff'},clean:{b:'#2b6cb0',h:'#2b6cb0'},chef:{b:'#ffffff',h:'#fff'},guide:{b:'#2f8f57',h:'#fff'},mgr:{b:'#1d1d22',h:'#fff'},tour:{b:'#e86f4a',h:'#f5d0a0'}}[k]||{b:'#888',h:'#fff'};
+function personK(x,y,k){const [X,Y]=P(x,y,0);const C={waiter:{b:'#fbfbf7',h:'#fff'},bell:{b:'#b03030',h:'#fff'},gard:{b:'#4b7a3a',h:'#fff'},rec:{b:'#22324f',h:'#fff'},clean:{b:'#2b6cb0',h:'#2b6cb0'},chef:{b:'#ffffff',h:'#fff'},guide:{b:'#2f8f57',h:'#fff'},mgr:{b:'#1d1d22',h:'#fff'},tour:{b:'#e86f4a',h:'#f5d0a0'}}[k]||{b:'#888',h:'#fff'};
  let s=`<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})"><ellipse rx="11" ry="4.5" fill="#000" opacity=".25"/>`;
  if(k==='mgr')s+=`<path d="M-9 0 L-8 -40 Q0 -46 8 -40 L9 0Z" fill="#fbfbf7"/><path d="M-11 0 L-9 -40 Q-4 -44 -2 -42 L-3 0Z M11 0 L9 -40 Q4 -44 2 -42 L3 0Z" fill="#1d1d22"/><path d="M-9 -40h18" stroke="#d4a73a" stroke-width="2"/>`;
  else if(k==='tour')s+=`<rect x="-7" y="-38" width="14" height="22" rx="5" fill="${C.b}"/><rect x="-6" y="-17" width="5" height="17" fill="#2f3e5c"/><rect x="1" y="-17" width="5" height="17" fill="#2f3e5c"/>`;
  else s+=`<path d="M-9 0 L-8 -40 Q0 -46 8 -40 L9 0Z" fill="${C.b}" stroke="rgba(0,0,0,.2)"/>`;
+ if(k==='waiter')s+=`<path d="M-8 -40 L-6 -14 L6 -14 L8 -40 Q0 -44 -8 -40Z" fill="#1d1d22"/><path d="M-2 -40 h4 v4 h-4z" fill="#c0392b"/>`;
+ if(k==='bell')s+=`<path d="M-3 -38v22M3 -38v22" stroke="#f1c84a" stroke-width="1.5" stroke-dasharray="2 4"/>`;
  s+=`<circle cy="-49" r="7" fill="#d9a77c"/>`;
+ if(k==='waiter'||k==='bell'||k==='gard')s+=`<path d="M-7 -52 q7 -8 14 0" fill="#2b2018"/>`;
  if(k==='chef')s+=`<path d="M-7 -54 h14 v-6 q4 -8 -3 -9 q-4 -6 -8 0 q-7 1 -3 9z" fill="#fff" stroke="#ddd"/>`;
  else if(k==='tour')s+=`<path d="M-9 -53 h18 l-3 -5 h-12z" fill="#f5d0a0"/>`;
+ else if(k==='waiter'){s+=`<ellipse cx="14" cy="-34" rx="10" ry="3" fill="#cfd6db" stroke="#9aa6ad"/><rect x="10" y="-41" width="6" height="6" rx="1" fill="#fff"/><path d="M8 -36 l6 -2" stroke="#fbfbf7" stroke-width="3"/>`}
+ else if(k==='bell'){s+=`<rect x="-6" y="-60" width="12" height="7" rx="2" fill="#b03030"/><rect x="-7" y="-54" width="14" height="2" fill="#f1c84a"/><g transform="translate(16 0)"><rect x="-2" y="-24" width="22" height="3" fill="#d4a73a"/><rect x="0" y="-21" width="8" height="14" rx="2" fill="#5b6b8a"/><rect x="9" y="-19" width="9" height="12" rx="2" fill="#a0612f"/><circle cx="2" cy="-2" r="2.5" fill="#333"/><circle cx="16" cy="-2" r="2.5" fill="#333"/><path d="M-2 -24v18h20v-18" stroke="#d4a73a" stroke-width="1.5" fill="none"/></g>`}
+ else if(k==='gard'){s+=`<ellipse cy="-55" rx="12" ry="3.5" fill="#e2c27a"/><path d="M-6 -55 q6 -9 12 0" fill="#e2c27a"/><g transform="translate(13 -12)"><rect x="0" y="0" width="10" height="9" rx="2" fill="#2f8f57"/><path d="M10 2 l7 -5" stroke="#2f8f57" stroke-width="2.5"/></g>`}
  else s+=`<path d="M-9 -47 Q0 -62 9 -47 L11 -30 Q0 -36 -11 -30Z" fill="${C.h}" stroke="${k==='mgr'?'#c94a4a':'#bbb'}" stroke-width="1.3" ${k==='mgr'?'stroke-dasharray="2 2"':''}/><path d="M-7 -55 h14" stroke="#222" stroke-width="2.5"/>`;
  if(k==='clean')s+=`<rect x="11" y="-16" width="12" height="14" rx="2" fill="#f1c84a"/><path d="M17 -16v-24" stroke="#7a5236" stroke-width="2"/>`;
  if(k==='guide')s+=`<rect x="10" y="-40" width="3" height="18" fill="#555"/><rect x="6" y="-48" width="13" height="9" fill="#2f8f57"/>`;
@@ -843,6 +875,7 @@ const ACH=[
  {id:'vip',n:'فندق المشاهير',d:'استقبل أول ضيف VIP',c:()=>(S.stat.vip||0)>=1,rw:3000},
  {id:'rs',n:'خدمة خمس نجوم',d:'لبِّ 20 طلب خدمة غرف',c:()=>(S.stat.rs||0)>=20,rw:2500},
  {id:'park',n:'موقف VIP',d:'ابنِ موقف سيارات',c:()=>tierOf('G_park')>=1,rw:800},
+ {id:'ev10',n:'حلّال المشاكل',d:'صلّح 10 مشاكل مفاجئة',c:()=>(S.stat.ev||0)>=10,rw:3000},
  {id:'rare',n:'جامع التحف',d:'اشترِ قطعة نادرة من المزاد',c:()=>S.stat.rare>=1,rw:10000},
  {id:'all',n:'الفندق الملكي',d:'خلّ كل قطع الفندق ملكية أو نادرة',c:()=>Object.keys(SL).every(id=>tierOf(id)>=4),rw:100000}];
 let achQ=[];
@@ -879,12 +912,33 @@ function rsSVG(rid){const b=RSV[rid];if(!b)return '';const r=RM[rid],k=RSK[b.k];
 function tickRS(){const now=Date.now(),A=view.querySelector('svg.anim');['A','B','C'].forEach(id=>{const rt=S.rent[id],b=RSV[id];if(b&&(b.exp<now||!rt||rt.end<=now)){delete RSV[id];const e=A&&A.querySelector(`[data-rs="${id}"]`);if(e)e.remove()}
   if(!RSV[id]&&rt&&rt.end>now&&Math.random()<1/50){RSV[id]={k:rnd(RSK.length),exp:now+45000};if(A)A.insertAdjacentHTML('beforeend',rsSVG(id))}})}
 function serveRS(rid){const b=RSV[rid];if(!b)return;const v=rsReward(rid);delete RSV[rid];const e=view.querySelector(`[data-rs="${rid}"]`);if(e)e.remove();S.coins+=v;S.earned+=v;S.stat.rs=(S.stat.rs||0)+1;bump('earn',v);save();bumpCoins();renderTop();toast(`${COIN} خدمة غرف ${RM[rid].name}: +${fmt(v)}${staffOn('chef')?' (الطباخ ×1.5)':''}`);checkAch()}
+// ===== surprise events =====
+const EVT=[{k:'power',n:'انقطاع كهرباء',a:'صلّح الكهرباء',c:'#f5a623'},{k:'leak',n:'تسريب ماء',a:'سكّر التسريب',c:'#2b8fe0'},{k:'angry',n:'ضيف غاضب',a:'راضِ الضيف',c:'#e0484f'},{k:'ac',n:'المكيف خربان',a:'صلّح المكيف',c:'#17b8b0'}];
+let EV=null;const EVDUR=90000;
+const evBase=()=>Math.max(60,Math.round(totalRent()*2));
+function evSVG(){if(!EV)return '';const r=RM[EV.rid],e=EVT[EV.k];const [X,Y]=P((r.b[0]+r.b[2])/2-.4,(r.b[1]+r.b[3])/2-.6,3.4);const left=Math.max(0,Math.ceil((EV.exp-Date.now())/1000));
+ return `<g data-ev="1" style="cursor:pointer;pointer-events:auto"><g class="evp" style="transform-origin:${X}px ${Y}px"><rect x="${X-74}" y="${Y-30}" width="148" height="52" rx="14" fill="${e.c}" stroke="#fff" stroke-width="3"/><circle cx="${X-52}" cy="${Y-4}" r="13" fill="#fff"/><path d="M${X-52} ${Y-12}v9" stroke="${e.c}" stroke-width="3.5" stroke-linecap="round"/><circle cx="${X-52}" cy="${Y+3}" r="2.2" fill="${e.c}"/><text x="${X+10}" y="${Y-8}" font-family="Cairo,Tahoma" font-weight="900" font-size="14" text-anchor="middle" fill="#fff">${e.n}</text><text class="evc" x="${X+10}" y="${Y+12}" font-family="Cairo,Tahoma" font-weight="800" font-size="13" text-anchor="middle" fill="#fff">${e.a} · ${left}ث</text></g></g>`}
+function tickEV(){const now=Date.now(),A=view.querySelector('svg.anim');
+ if(EV){const left=EV.exp-now;const tx=A&&A.querySelector('.evc');if(tx)tx.textContent=`${EVT[EV.k].a} · ${Math.max(0,Math.ceil(left/1000))}ث`;
+  if(left<=0){const pen=Math.min(S.coins,Math.round(evBase()*1.5));S.coins-=pen;save();const e=EVT[EV.k];EV=null;const g=A&&A.querySelector('[data-ev]');if(g)g.remove();renderTop();toast(`تأخرت على «${e.n}» في ${RM[EVr].name} وخسرت ${fmt(pen)}`)}return}
+ if(Math.random()<1/240){const busy=['A','B','C'].filter(id=>S.rent[id]&&S.rent[id].end>now);let k=rnd(EVT.length);if(EVT[k].k==='angry'&&!busy.length)k=0;const pool=EVT[k].k==='angry'?busy:['A','B','C','H','M','D'];const rid=pool[rnd(pool.length)];EV={rid,k,exp:now+EVDUR};EVr=rid;if(A)A.insertAdjacentHTML('beforeend',evSVG());toast(`مشكلة! ${EVT[k].n} في ${RM[rid].name} — اضغط عليها بسرعة`)}}
+let EVr='A';
+function fixEV(){if(!EV)return;const left=Math.max(0,EV.exp-Date.now());const rw=Math.round(evBase()*(1+left/EVDUR));const e=EVT[EV.k],rid=EV.rid;EV=null;const g=view.querySelector('[data-ev]');if(g)g.remove();S.coins+=rw;S.earned+=rw;S.stat.ev=(S.stat.ev||0)+1;bump('earn',rw);save();bumpCoins();renderTop();toast(`${COIN} صلّحت «${e.n}» في ${RM[rid].name}: +${fmt(rw)}${left>EVDUR*.6?' (سريع!)':''}`);checkAch()}
+// ===== visit other hotels =====
+let LB_SNAP=true;
+async function openVisit(uid,name){modal(`<h2>فندق ${escH(name)}</h2><div class="sub">لحظة… نجيب الفندق</div>`,()=>{});$('mbox').classList.add('wide');
+ const {data,error}=await sb.from('leaderboard').select('snap,stars,lux,earned').eq('user_id',uid).maybeSingle();
+ const back=m=>{m.querySelector('#closeBtn').onclick=()=>{$('mbox').classList.remove('wide');openLB()}};
+ if(error||!data||!data.snap){modal(`<h2>فندق ${escH(name)}</h2><div class="sub">ما نقدر نعرض هذا الفندق الحين. لازم صاحبه يدخل اللعبة بعد آخر تحديث.</div><div class="mfoot"><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,back);return}
+ const mine=S,ms=sel,mr=RSV,me=EV,mn=NIGHT;S=Object.assign(DEF(),{tiers:data.snap.tiers||{},decor:data.snap.decor||{},staff:data.snap.staff||{},rent:data.snap.rent||{},title:data.snap.title||''});sel=null;RSV={};EV=null;ANIMC=null;let w='';try{w=worldSVG()}finally{S=mine;sel=ms;RSV=mr;EV=me;NIGHT=mn}
+ const f=fitVB();
+ modal(`<h2>فندق ${escH(name)}</h2><div class="sub">${starsHTML(+data.stars).replace(/<svg/g,'<svg width="15" height="15"')} · فخامة ${fmt(data.lux)} · أرباح ${fmt(data.earned)}${data.snap.title?' · لقبه: '+escH(data.snap.title):''}</div><div class="visit"><svg viewBox="${f.x} ${f.y} ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${w}</svg></div><div class="mfoot"><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,back)}
 // nav
 function openNav(k){({ms:openMs,ach:openAch,staff:openStaff,auc:openAuc,season:openSeason,lb:openLB})[k]()}
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function openLB(mode='lux'){
  const head=`<h2>ترتيب الفنادق</h2><div class="atabs" style="margin:8px 0 12px"><button data-lbm="lux" class="${mode==='lux'?'on':''}">الأفخم</button><button data-lbm="earned" class="${mode==='earned'?'on':''}">الأغنى</button></div>`;
- const wire=m=>{m.querySelectorAll('[data-lbm]').forEach(b=>b.onclick=()=>openLB(b.dataset.lbm));const c=m.querySelector('#closeBtn');if(c)c.onclick=closeModal};
+ const wire=m=>{$('mbox').classList.remove('wide');m.querySelectorAll('[data-lbm]').forEach(b=>b.onclick=()=>openLB(b.dataset.lbm));m.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>openVisit(b.dataset.visit,b.dataset.name));const c=m.querySelector('#closeBtn');if(c)c.onclick=closeModal};
  if(!CLOUD){modal(head+`<div class="sub">الترتيب يشتغل في موقع اللعبة على الإنترنت مع الحسابات.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire);return}
  modal(head+`<div class="sub">لحظة… نجيب الترتيب</div>`,wire);
  await pushLB(true);
@@ -893,7 +947,7 @@ async function openLB(mode='lux'){
  const me=data.findIndex(r=>r.user_id===USER.id);let myRank=me+1;
  if(me<0){const mine=mode==='lux'?Math.round(ROOMS.reduce((a,r)=>a+roomLux(r),0)):Math.round(S.earned);const {count}=await sb.from('leaderboard').select('user_id',{count:'exact',head:true}).gt(mode,mine);myRank=(count||0)+1}
  const medal=i=>i<3?`<span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:${['#f1c84a','#c9ced3','#d08a4a'][i]};font:900 14px Cairo">${i+1}</span>`:`<span style="display:inline-block;width:28px;text-align:center;font:900 15px Cairo;opacity:.7">${i+1}</span>`;
- modal(head+`<div class="sub">ترتيبك: <b>#${myRank}</b>${mode==='lux'?' — الترتيب حسب فخامة الفندق كاملة':' — الترتيب حسب كل الأرباح'}</div><div class="list">${data.map((r,i)=>`<div class="it ${r.user_id===USER.id?'got':''}">${medal(i)}<div class="tx"><b>${escH(r.username)}${r.user_id===USER.id?' (أنت)':''}</b><small>${starsHTML(+r.stars).replace(/<svg/g,'<svg width="13" height="13"')} · فخامة ${fmt(r.lux)} · أرباح ${fmt(r.earned)}</small></div></div>`).join('')||'<div class="sub">ما فيه لاعبين بعد</div>'}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire)}
+ modal(head+`<div class="sub">اضغط على أي لاعب عشان تزور فندقه · ترتيبك: <b>#${myRank}</b>${mode==='lux'?' — الترتيب حسب فخامة الفندق كاملة':' — الترتيب حسب كل الأرباح'}</div><div class="list">${data.map((r,i)=>`<div class="it ${r.user_id===USER.id?'got':''}" ${r.user_id===USER.id?'':`data-visit="${escH(r.user_id)}" data-name="${escH(r.username)}" style="cursor:pointer"`}>${medal(i)}<div class="tx"><b>${escH(r.username)}${r.user_id===USER.id?' (أنت)':''}</b><small>${starsHTML(+r.stars).replace(/<svg/g,'<svg width="13" height="13"')} · فخامة ${fmt(r.lux)} · أرباح ${fmt(r.earned)}</small></div>${r.user_id===USER.id?'':'<span class="tag">زُر ←</span>'}</div>`).join('')||'<div class="sub">ما فيه لاعبين بعد</div>'}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire)}
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>openNav(b.dataset.nav));
 function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector(`[data-nav="${k}"] .bd`);if(!e)return;e.classList.toggle('on',!!v);e.textContent=v===true?'!':v||''};
  set('ms',S.ms.list.filter(m=>!m.cl&&m.c>=m.n).length+((!S.ms.chest&&S.ms.list.every(m=>m.cl))?1:0)||0);
@@ -901,7 +955,7 @@ function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector
  const id=seasonNow();set('season',id&&!S.decor[seasonKey(id)]?true:0);set('ach',0);set('staff',0)}
 // ticking
 let lastReady='';
-setInterval(()=>{if(!STARTED)return;tickRS();document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
+setInterval(()=>{if(!STARTED)return;tickRS();tickEV();document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
 // boot
 function boot(){STARTED=true;
 ensureMs();if(!S.offers.length){S.offers=[newOffer(),newOffer()];S.offerT=Date.now();save()}else tickOffers();autoMgr();vb=fitVB();renderWorld();renderPanel();setTimeout(checkAch,1500);

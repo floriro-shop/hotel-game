@@ -552,7 +552,9 @@ function starsHTML(v){let s='';for(let i=1;i<=5;i++)s+=v>=i?STAR(1):v>=i-.5?HALF
 function slotG(sl,inner){return `<g data-slot="${sl.id}">${inner}</g>`}
 function aura(sl){const pts=prevPts(sl).map(p=>P(...p));const x1=Math.min(...pts.map(p=>p[0])),x2=Math.max(...pts.map(p=>p[0])),y1=Math.min(...pts.map(p=>p[1])),y2=Math.max(...pts.map(p=>p[1]));const R=rng(sl.id.length*97+sl.base);let s=`<ellipse cx="${(x1+x2)/2}" cy="${(y1+y2)/2}" rx="${(x2-x1)*.6}" ry="${(y2-y1)*.6}" fill="url(#glow)" opacity=".55"/>`;let tw='';for(let i=0;i<9;i++){const x=x1+R()*(x2-x1),y=y1+R()*(y2-y1),r=4+R()*5;tw+=`<path class="twk" style="animation-delay:-${(R()*2).toFixed(2)}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px" d="M${x} ${y-r}L${x+r*.3} ${y-r*.3}L${x+r} ${y}L${x+r*.3} ${y+r*.3}L${x} ${y+r}L${x-r*.3} ${y+r*.3}L${x-r} ${y}L${x-r*.3} ${y-r*.3}Z" fill="#fff3a8"/>`}return s+animL(tw)}
 function drawSlot(id,part){const sl=SL[id],t=tierOf(id),td=Math.min(t,4);if(sl.kind==='chairs'||sl.kind==='hplants')return slotG(sl,t?KD[sl.kind].draw(sl,td,part):'');if(!t&&sl.kind!=='floor'&&sl.kind!=='wall')return '';return slotG(sl,KD[sl.kind].draw(sl,td)+(t===5?aura(sl):''))}
-function guest(rid){const r=RM[rid];if(!S.rent[rid])return '';return person(r.guest.x,r.guest.y,1.05)}
+function guest(rid){const r=RM[rid];if(!S.rent[rid])return '';const g=r.guest;const full=person(g.x,g.y,1.05);const cut=full.indexOf('</g><g transform')+4;
+ const route=[[g.x,g.y],[g.x-1.4,g.y-.4],[g.x-2,g.y+1],[g.x-.4,g.y+1.2]];
+ return full.slice(cut)+animL(walker(route,full.slice(0,cut),18,(rid.charCodeAt(0)%7)/7))}
 function badge(rid){const r=RM[rid],rt=S.rent[rid];const [X,Y]=P((r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2,4);
  if(!rt)return `<g data-room="${rid}" style="cursor:pointer"><rect x="${X-58}" y="${Y-18}" width="116" height="36" rx="18" fill="#fffaf1" stroke="#2f8f57" stroke-width="2.5"/><text x="${X}" y="${Y+6}" font-family="Cairo,Tahoma" font-weight="800" font-size="16" text-anchor="middle" fill="#1d643b">متاح للإيجار</text></g>`;
  const left=rt.end-Date.now();
@@ -633,12 +635,13 @@ function renderWorld(){
  view.querySelectorAll('svg.world,svg.anim').forEach(e=>e.remove());
  view.insertAdjacentHTML('afterbegin',`<svg class="world" ${V}>${w}</svg><svg class="anim${MOTION?'':' still'}" ${V} aria-hidden="true">${a}</svg>`);
  base={...vb};clearTimeout(commitT);
+ const A=view.querySelector('svg.anim');if(A&&!MOTION&&A.pauseAnimations)A.pauseAnimations();
 }
 let base=null,commitT=null;
 const OS=1.6;const ext=v=>({x:v.x-v.w*(OS-1)/2,y:v.y-v.h*(OS-1)/2,w:v.w*OS,h:v.h*OS});const vbs=v=>{const e=ext(v);return `${e.x.toFixed(1)} ${e.y.toFixed(1)} ${e.w.toFixed(1)} ${e.h.toFixed(1)}`};
 let lastCommit=0;
-function commitVB(){const L=view.querySelectorAll('svg.world,svg.anim');if(!L.length)return;lastCommit=performance.now();L.forEach(s=>{s.setAttribute('viewBox',vbs(vb));s.style.transform=''});base={...vb};view.classList.remove('moving')}
-function setVB(){const s=view.querySelector('svg.world');if(!s)return;if(!base){commitVB();return}if(!view.classList.contains('moving'))view.classList.add('moving');
+function commitVB(){const L=view.querySelectorAll('svg.world,svg.anim');if(!L.length)return;lastCommit=performance.now();L.forEach(s=>{s.setAttribute('viewBox',vbs(vb));s.style.transform=''});base={...vb};view.classList.remove('moving');const A=view.querySelector('svg.anim');if(A&&MOTION&&A.unpauseAnimations)A.unpauseAnimations()}
+function setVB(){const s=view.querySelector('svg.world');if(!s)return;if(!base){commitVB();return}if(!view.classList.contains('moving')){view.classList.add('moving');const A=view.querySelector('svg.anim');if(A&&A.pauseAnimations)A.pauseAnimations()}
  const rc=view.getBoundingClientRect(),W=rc.width,Hh=rc.height,s0=Math.min(W/base.w,Hh/base.h),k=base.w/vb.w,ox=(W-base.w*s0)/2,oy=(Hh-base.h*s0)/2;
 const TR=`translate(${(ox*(1-k)+k*(base.x-vb.x)*s0).toFixed(1)}px,${(oy*(1-k)+k*(base.y-vb.y)*s0).toFixed(1)}px) scale(${k.toFixed(4)})`;view.querySelectorAll('svg.world,svg.anim').forEach(e=>e.style.transform=TR);
  clearTimeout(commitT);commitT=setTimeout(commitVB,140)}
@@ -763,7 +766,12 @@ function tixRate(){return visRate()*VISIT}
 function visPending(){const ms=Math.min(Date.now()-(S.tix.last||Date.now()),12*HR);return Math.floor(ms/60000*visRate())}
 function tixPending(){return visPending()*VISIT}
 function collectTix(){const n=visPending(),v=n*VISIT;if(n<1)return;S.coins+=v;S.earned+=v;S.tix.last=Date.now();S.stat.tix++;bump('tix');bump('earn',v);save();renderWorld();renderPanel();bumpCoins();toast(`${TICKET.replace('<svg','<svg width="24" height="24"')} استلمت ${fmt(v)} من ${fmt(n)} زائر (كل زائر ${VISIT})`);checkAch()}
-function tourists(){const n=Math.max(1,Math.min(6,Math.floor(palaceStars()*(staffOn('guide')?1.4:1))));return [[9.4,19.6],[10.7,20.6],[12.4,20.2],[9.6,16.4],[12.8,17.4],[0.2,20.4]].slice(0,n).map(([x,y])=>personK(x,y,'tour')).join('')}
+// walking people (SMIL motion inside the light overlay layer)
+function walker(route,body,speed,phase){const pts=route.map(([x,y])=>P(x,y,0));const [x0,y0]=pts[0];let len=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];len+=Math.hypot(b[0]-a[0],b[1]-a[1])}const dur=Math.max(4,len/speed);
+ const path='M0 0 '+pts.slice(1).map(p=>`L${(p[0]-x0).toFixed(1)} ${(p[1]-y0).toFixed(1)}`).join(' ')+' Z';
+ return `<g><animateMotion path="${path}" dur="${dur.toFixed(1)}s" begin="-${(phase*dur).toFixed(1)}s" repeatCount="indefinite"/><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur=".55s" begin="-${(phase*.55).toFixed(2)}s" repeatCount="indefinite"/>${body}</g></g>`}
+const TOUR_ROUTES=[[[10.3,21.3],[10.3,15.3],[9.7,15.3],[9.7,21.3]],[[9.5,20.4],[9.5,16.2],[8.4,16.2],[8.4,20.2]],[[11.5,20.6],[12.8,19.6],[12.8,15.4],[11.5,15.4]],[[10.6,17.2],[13,17.4],[13,20.8],[10.6,20.8]],[[0,20],[0,15.6],[.3,15.6],[.3,20]],[[1.2,21.4],[8.2,21.4],[8.2,21],[1.2,21]]];
+function tourists(){const n=Math.max(1,Math.min(6,Math.floor(palaceStars()*(staffOn('guide')?1.4:1))));return animL(TOUR_ROUTES.slice(0,n).map((r,i)=>walker(r,personK(r[0][0],r[0][1],'tour'),30,i*.37%1)).join(''))}
 function tixBadge(){const v=visPending();const [X,Y0]=P(10,21.9,3.9);const Y=Y0+.3*S_;return `<g data-tix="1" style="cursor:pointer"><rect x="${X-70}" y="${Y-20}" width="140" height="40" rx="20" fill="${v>=1?'#f1c84a':'#fffaf1'}" stroke="#a97c12" stroke-width="2.5"/><text class="tixb" x="${X+12}" y="${Y+7}" font-family="Cairo,Tahoma" font-weight="900" font-size="17" text-anchor="middle" fill="#3a2715">${fmt(v)} زائر</text><g transform="translate(${X-64} ${Y-14}) scale(.7)">${TICKET.replace('<svg viewBox="0 0 40 40">','').replace('</svg>','')}</g></g>`}
 // seasons
 function hijri(){try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric'}).formatToParts(new Date());return {m:+p.find(x=>x.type==='month').value,d:+p.find(x=>x.type==='day').value}}catch(e){return {m:0,d:0}}}

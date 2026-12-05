@@ -32,7 +32,7 @@ h1,h2,h3{font-family:Cairo,Tahoma,sans-serif;margin:0}
 @keyframes wig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-10deg)}90%{transform:rotate(10deg)}95%{transform:rotate(-6deg)}}
 .bump{animation:bump .45s}@keyframes bump{40%{transform:scale(1.18)}}
 .view{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(#cfe7f2,#e9f3ea);box-shadow:0 6px 0 #b48a55,0 14px 28px rgba(80,45,10,.25);aspect-ratio:4/3;touch-action:none}
-.view svg.world{width:100%;height:100%;display:block;cursor:grab}
+.view svg.world{width:100%;height:100%;display:block;cursor:grab;transform-origin:0 0;will-change:transform}
 .zoom{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
 .zoom button{width:42px;height:42px;border:0;border-radius:12px;background:rgba(255,250,241,.95);box-shadow:0 2px 0 var(--line);font:900 22px Cairo;color:var(--ink);cursor:pointer}
 .vlabel{position:absolute;top:10px;right:10px;background:rgba(255,250,241,.94);border-radius:12px;padding:4px 12px;font:800 15px Cairo}
@@ -121,11 +121,11 @@ h1,h2,h3{font-family:Cairo,Tahoma,sans-serif;margin:0}
 button:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
 svg .ap{animation:ap .7s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes ap{from{transform:scale(.2);opacity:0}}
-svg .selr{animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-40}}
-svg .sway{transform-box:view-box;animation:sway 4.5s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
-svg .shim{animation:shim 3.2s ease-in-out infinite}@keyframes shim{50%{opacity:.15;transform:translateX(7px)}}
-svg .jet{animation:jet 1.1s ease-in-out infinite alternate}@keyframes jet{to{opacity:.35}}
-svg .clouds{animation:cloud 70s linear infinite alternate}@keyframes cloud{to{transform:translateX(140px)}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+@keyframes shim{50%{opacity:.15;transform:translateX(7px)}}
+@keyframes jet{to{opacity:.35}}
+@keyframes cloud{to{transform:translateX(140px)}}
 .view.night{background:radial-gradient(2px 2px at 12% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 8%,#fff,transparent),radial-gradient(2px 2px at 55% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 6%,#fff,transparent),radial-gradient(2px 2px at 88% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 28%,#fff,transparent),linear-gradient(#0b1430,#1b2a5a 70%,#24345f)}
 .view{background:linear-gradient(#9fd3f2,#d6eefa 55%,#eef6ea)}
 .fx2{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -151,7 +151,7 @@ svg .clouds{animation:cloud 70s linear infinite alternate}@keyframes cloud{to{tr
 .banner b{font:900 17px Cairo}.banner small{display:block;font-weight:700;opacity:.9;font-size:13px;margin-top:2px}
 .banner.none{background:linear-gradient(135deg,#7a6a52,#5b4d3a)}
 .price{font:900 26px Cairo;text-align:center;margin:6px 0}
-svg .twk{transform-box:view-box;animation:twk 1.6s ease-in-out infinite}@keyframes twk{50%{transform:scale(.3);opacity:.3}}
+@keyframes twk{50%{transform:scale(.3);opacity:.3}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -239,7 +239,7 @@ const ln=(a,c,w=2,e='')=>`<polyline points="${ps(a)}" fill="none" stroke="${c}" 
 function arch(pl,u1,u2,v1,v2,f,e=''){const r=(u2-u1)/2,um=(u1+u2)/2,a=[[u1,v1],[u2,v1],[u2,v2-r]];for(let i=1;i<12;i++){const t=i/12*Math.PI;a.push([um+r*Math.cos(t),v2-r+r*Math.sin(t)])}a.push([u1,v2-r]);return pp(pl,a,f,e)}
 let NIGHT=false,LIGHTS=null,GOFF=0;
 const glow=(x,y,z,r,id='glow')=>{const [X,Y]=P(x,y,z);if(LIGHTS)LIGHTS.push(`<ellipse cx="${X.toFixed(1)}" cy="${(Y+GOFF).toFixed(1)}" rx="${r*1.25}" ry="${r*.95}" fill="url(#${id})"/>`);return `<ellipse cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" rx="${r}" ry="${r*.75}" fill="url(#${id})"/>`};
-const shadow=(x1,y1,x2,y2)=>flat(x1-.05,y1-.05,x2+.12,y2+.12,.004,'#000','opacity=".2" filter="url(#soft)"');
+const shadow=(x1,y1,x2,y2)=>flat(x1-.02,y1-.02,x2+.14,y2+.14,.004,'#000','opacity=".13"');
 const dot=(x,y,z,r,f,e='')=>{const [X,Y]=P(x,y,z);return `<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${r}" fill="${f}" ${e}/>`};
 function rng(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const G='url(#gold)',GC='#d4a73a';
@@ -573,18 +573,18 @@ function worldSVG(){
  // floors
  ROOMS.filter(r=>r.type!=='garden').forEach(r=>{s+=`<g data-room="${r.id}">${drawSlot(r.id+'_floor')}</g>`});
  // ambient occlusion along walls
- s+=flat(0,0,20,.55,.003,'#2a1a0a','opacity=".3" filter="url(#soft)"')+flat(0,0,.55,14,.003,'#2a1a0a','opacity=".3" filter="url(#soft)"');
- Object.values(LOW).flat().forEach(([x,y,w,d])=>s+=flat(x-.18,y-.18,x+w+.18,y+d+.18,.003,'#2a1a0a','opacity=".16" filter="url(#soft)"'));
+ s+=flat(0,0,20,.55,.003,'#2a1a0a','opacity=".3" ')+flat(0,0,.55,14,.003,'#2a1a0a','opacity=".3" ');
+ Object.values(LOW).flat().forEach(([x,y,w,d])=>s+=flat(x-.18,y-.18,x+w+.18,y+d+.18,.003,'#2a1a0a','opacity=".16" '));
  // sunlight patches from windows
  if(!NIGHT)Object.entries(WINS).forEach(([rid,ws])=>ws.forEach(w=>{const [u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?2.9:2.6;const m=w.pl.k==='y'?(u,v)=>[u+v*.35,v*.75]:(u,v)=>[v*.75,u+v*.35];
-  const q=[m(u1,v1),m(u2,v1),m(u2,v2),m(u1,v2)];s+=poly(q.map(p=>[...p,.005]),'#fff3cf','opacity=".55" filter="url(#soft)"');
+  const q=[m(u1,v1),m(u2,v1),m(u2,v2),m(u1,v2)];s+=poly(q.map(p=>[...p,.005]),'#fff3cf','opacity=".55" ');
   const mid=(u1+u2)/2;s+=poly([m(mid,v1),m(mid,v2)].concat([m(mid+.02,v2),m(mid+.02,v1)]).map(p=>[...p,.006]),'#c9a56a','opacity=".35"')}));
  if(sel&&sel!=='G'){const b=RM[sel].b;s+=flat(b[0]+.1,b[1]+.1,b[2]-.1,b[3]-.1,.02,'none','stroke="#ffd84a" stroke-width="4" stroke-dasharray="14 9" class="selr"')}
  // tall walls with decor
  ['A','H','B','M'].forEach(id=>{s+=`<g data-room="${id}">${slotG(SL[id+'_wall'],TALL.filter(w=>w.o===id).map(w=>{const t=tierOf(id+'_wall');return bx(w.x,w.y,0,w.w,w.d,H,WALLC[t],{t:t===4?GC:'#f3ead9',l:shade(WALLC[t],.75),r:shade(WALLC[t],.85),nf:1})+wallDecor(w.pl,w.u[0],w.u[1],t,H)+pr(w.pl,w.u[0],w.u[1],0,H,'url(#wsh)')+(WINS[id]||[]).filter(n=>n.pl.k===w.pl.k).map(n=>winDraw(n)).join('')+crenels({k:w.pl.k,c:-.15},w.u[0]-(w.pl.k==='y'&&w.u[0]===0?.3:0),w.u[1],t===4?'#e9d39a':'#efe2c8')}).join(''))}${SL[id+'_art']?drawSlot(id+'_art'):''}${id==='H'?hotelSign():''}</g>`});
  // god rays
  if(!NIGHT)Object.entries(WINS).forEach(([rid,ws])=>ws.forEach(w=>{const [u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?2.9:2.6;const m=w.pl.k==='y'?(u,v)=>[u+v*.35,v*.75]:(u,v)=>[v*.75,u+v*.35];const W3=(u,v)=>P3({k:w.pl.k,c:.02},u,v);
-  s+=poly([W3(u1,v2),W3(u2,v2),[...m(u2,v2),0],[...m(u1,v2),0]],'url(#ray)','filter="url(#soft2)" opacity=".8"')}));
+  s+=poly([W3(u1,v2),W3(u2,v2),[...m(u2,v2),0],[...m(u1,v2),0]],'url(#ray)',' opacity=".8"')}));
  const low=(k)=>LOW[k].map(([x,y,w,d,o])=>{const t=tierOf(o+'_wall');return slotG(SL[o+'_wall'],bx(x,y,0,w,d,.75,WALLC[t])+(t===4?bx(x-.02,y-.02,.75,w+.04,d+.04,.05,G):bx(x-.02,y-.02,.75,w+.04,d+.04,.04,'#f6efe2',{nf:1})))}).join('');
  const suiteItems=id=>`<g data-room="${id}">${['rug','wardrobe','bed'].map(k=>drawSlot(id+'_'+k)).join('')}${guest(id)}${['lamp','sofa','decor'].map(k=>drawSlot(id+'_'+k)).join('')}</g>`;
  s+=suiteItems('A')+low('a');
@@ -603,7 +603,7 @@ function worldSVG(){
  GOFF=0;
  if(NIGHT){
   ROOMS.filter(r=>r.type!=='garden').forEach(r=>{const [x1,y1,x2,y2]=r.b;const [X,Y]=P((x1+x2)/2,(y1+y2)/2,0);LIGHTS.push(`<ellipse cx="${X}" cy="${Y}" rx="${(x2-x1)*28}" ry="${(y2-y1)*16}" fill="url(#glow)" opacity=".22"/>`)});
-  s+=`<rect x="-3000" y="-3000" width="9000" height="9000" fill="#121c48" opacity=".66" style="mix-blend-mode:multiply" pointer-events="none"/><g style="mix-blend-mode:screen" opacity=".6" pointer-events="none">${LIGHTS.join('')}</g>`;
+  s+=`<rect x="-3000" y="-3000" width="9000" height="9000" fill="#0b1336" opacity=".55" pointer-events="none"/><g opacity=".55" pointer-events="none">${LIGHTS.join('')}</g>`;
  }
  LIGHTS=null;
  s+=tixBadge();
@@ -619,9 +619,15 @@ function renderWorld(){
  view.classList.toggle('night',NIGHT);$('zday').textContent=NIGHT?'☀':'☾';
  let svg=view.querySelector('svg.world');
  const html=`<svg class="world" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet">${worldSVG()}</svg>`;
- if(svg)svg.outerHTML=html;else view.insertAdjacentHTML('afterbegin',html);
+ if(svg)svg.outerHTML=html;else view.insertAdjacentHTML('afterbegin',html);base={...vb};clearTimeout(commitT);
 }
-function setVB(){const s=view.querySelector('svg.world');if(s)s.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`)}
+let base=null,commitT=null;
+let lastCommit=0;
+function commitVB(){const s=view.querySelector('svg.world');if(!s)return;lastCommit=performance.now();s.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);s.style.transform='';base={...vb}}
+function setVB(){const s=view.querySelector('svg.world');if(!s)return;if(!base){commitVB();return}
+ const rc=view.getBoundingClientRect(),W=rc.width,Hh=rc.height,s0=Math.min(W/base.w,Hh/base.h),k=base.w/vb.w,ox=(W-base.w*s0)/2,oy=(Hh-base.h*s0)/2;
+ s.style.transform=`translate(${(ox*(1-k)+k*(base.x-vb.x)*s0).toFixed(1)}px,${(oy*(1-k)+k*(base.y-vb.y)*s0).toFixed(1)}px) scale(${k.toFixed(4)})`;
+ clearTimeout(commitT);if(performance.now()-lastCommit>180)commitVB();else commitT=setTimeout(commitVB,120)}
 function clampVB(){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w=Math.max(VW/6,Math.min(VW,vb.w));vb.h=vb.w*VH/VW;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;const f=fitVB();if(vb.w>=f.w-1){vb.x=f.x+(f.w-vb.w)/2;vb.y=f.y+(f.h-vb.h)/2;return}vb.x=Math.max(-vb.w*.3,Math.min(VW-vb.w*.7,vb.x));vb.y=Math.max(-vb.h*.3,Math.min(VH-vb.h*.7,vb.y))}
 let anim=null;
 function animVB(to,ms=420){cancelAnimationFrame(anim);const from={...vb},t0=performance.now();const step=now=>{let k=Math.min(1,(now-t0)/ms);k=1-Math.pow(1-k,3);vb={x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k,w:from.w+(to.w-from.w)*k,h:from.h+(to.h-from.h)*k};setVB();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}

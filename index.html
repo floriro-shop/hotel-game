@@ -103,6 +103,21 @@ h1,h2,h3{font-family:Cairo,Tahoma,sans-serif;margin:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140px);opacity:0;background:var(--card);border-radius:16px;padding:10px 16px;box-shadow:0 8px 22px rgba(0,0,0,.25);font-weight:800;max-width:92vw;transition:.35s;z-index:60;display:flex;align-items:center;gap:8px}
 .toast.on{transform:translate(-50%,0);opacity:1}
 .toast svg{width:24px;height:24px}
+.auth{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(120% 80% at 50% 0,#2f6b4f,#173a2b)}
+.acard{background:var(--card);border-radius:24px;padding:22px 18px;width:100%;max-width:380px;box-shadow:0 10px 0 #0f2a1e,0 20px 40px rgba(0,0,0,.35);text-align:center}
+.alogo{width:70px;height:70px;margin:0 auto 4px}
+.acard h2{font-size:24px;margin-bottom:12px}
+.atabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#efe3cf;border-radius:14px;padding:4px;margin-bottom:14px}
+.atabs button{border:0;border-radius:10px;min-height:42px;font:800 15px Cairo;background:none;color:var(--ink);cursor:pointer}
+.atabs button.on{background:#fff;box-shadow:0 2px 0 var(--line)}
+.acard label{display:block;text-align:start;font:800 14px Cairo;margin-bottom:10px}
+.acard input{display:block;width:100%;margin-top:4px;min-height:46px;border-radius:12px;border:2px solid #e2d2b4;padding:0 12px;font:700 16px Tajawal;background:#fff;color:var(--ink)}
+.acard input:focus{outline:none;border-color:var(--green)}
+.anote{display:block;text-align:start;font-weight:700;font-size:12px;opacity:.75;margin:-2px 0 8px}
+.aerr{min-height:22px;color:#9a2f12;font-weight:800;font-size:14px;margin:4px 0 8px}
+.acct{display:none;align-items:center;gap:8px;justify-content:flex-start;font:800 13px Cairo;margin-bottom:6px}
+.acct button{border:0;background:#efe3cf;border-radius:10px;min-height:32px;padding:0 10px;font:800 13px Cairo;color:var(--ink);cursor:pointer}
+.cloud{font-weight:700;opacity:.75}.cloud.err{color:#9a2f12;opacity:1}
 button:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
 svg .ap{animation:ap .7s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes ap{from{transform:scale(.2);opacity:0}}
@@ -163,6 +178,7 @@ svg .twk{transform-box:view-box;animation:twk 1.6s ease-in-out infinite}@keyfram
 </defs></svg>
 
 <div class="wrap">
+ <div class="acct" id="acct"></div>
  <div class="top">
   <div class="brand"><h1>فندق الأحلام</h1><div class="stars" id="pstars"></div><div class="ttl" id="ttl"></div></div>
   <button class="gift" id="giftBtn" aria-label="المكافأة اليومية"><span class="dot"></span></button>
@@ -182,9 +198,16 @@ svg .twk{transform-box:view-box;animation:twk 1.6s ease-in-out infinite}@keyfram
  </div>
  <div class="panel" id="panel"></div>
 </div>
+<div id="auth" class="auth"></div>
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ===== إعدادات الحسابات (Supabase) =====
+const SB_URL='https://tpskncmnzgbqaxyzfkft.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwc2tuY21uemdicWF4eXpma2Z0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0OTQyNDYsImV4cCI6MjExMjA3MDI0Nn0.23JkpElmkngXt7C0QmVpYFt-GVFgtR9OJzGtjAqedWg';
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -476,8 +499,15 @@ function prevSVG(sl,t){
 const KEY='dream_palace_v1';
 const DEF=()=>({coins:1000,tiers:{},rent:{},daily:{last:'',streak:0},intro:false,earned:0,staff:{},tix:{last:Date.now()},ms:null,ach:{},stat:{rents:0,tix:0,ups:0,rare:0,decor:0},auc:{day:'',bought:false},decor:{},title:''});
 let S=DEF();
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(DEF(),d)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const CLOUD=!!(typeof SB_URL!=='undefined'&&SB_URL&&SB_KEY&&window.supabase);
+const sb=CLOUD?window.supabase.createClient(SB_URL,SB_KEY):null;
+let USER=null,STARTED=false,pushT=null,dirty=false;
+if(!CLOUD){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(DEF(),d)}catch(e){}}
+const save=()=>{try{localStorage.setItem(KEY+(USER?'_'+USER.id:''),JSON.stringify(S))}catch(e){}if(CLOUD&&USER){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,2500)}};
+async function push(){if(!CLOUD||!USER||!dirty)return;dirty=false;setCloud('saving');const {error}=await sb.from('saves').upsert({user_id:USER.id,username:USER.name,data:S,updated_at:new Date().toISOString()});setCloud(error?'err':'ok');if(error)dirty=true}
+function setCloud(s){const e=document.getElementById('cloud');if(!e)return;e.textContent={saving:'☁ يحفظ…',ok:'☁ محفوظ',err:'☁ تعذّر الحفظ'}[s];e.className='cloud '+s}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
+window.addEventListener('pagehide',push);
 const tierOf=id=>S.tiers[id]??1;
 const price=(sl,t)=>sl.base*MUL[t];
 const sellVal=(sl,t)=>Math.round(price(sl,t)*.5);
@@ -787,11 +817,35 @@ function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector
  const id=seasonNow();set('season',id&&!S.decor[seasonKey(id)]?true:0);set('ach',0);set('staff',0)}
 // ticking
 let lastReady='';
-setInterval(()=>{const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent='زوار '+fmt(tixPending());document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
+setInterval(()=>{if(!STARTED)return;const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent='زوار '+fmt(tixPending());document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
 // boot
+function boot(){STARTED=true;
 ensureMs();autoMgr();vb=fitVB();renderWorld();renderPanel();setTimeout(checkAch,1500);
 lastReady=['A','B','C'].filter(id=>S.rent[id]&&S.rent[id].end<=Date.now()).join('');
 if(!S.intro)modal(`<div class="center"><div class="av">${GIFT}</div><h2>مبروك! هذا فندقك</h2><p style="line-height:1.8;font-weight:700">الفندق مؤثث بأثاث عادي. <b>أجّر الأجنحة الثلاثة للنزلاء</b> واجمع الإيجار، واستلم <b>دخل الزوار</b> من المطعم والمسبح، وخذ <b>مكافأتك اليومية</b>.<br>بعدها بع الأثاث القديم واشترِ أثاث أفخم: الجناح الأفخم إيجاره أعلى، والمجلس واللوبي والمطعم والحديقة ترفع نجوم الفندق ومكافأة الإيجار لكل الأجنحة.</p><button class="btn g" id="go" style="width:100%">يلا نبدأ</button></div>`,m=>m.querySelector('#go').onclick=()=>{S.intro=true;save();closeModal();openDaily()});
+}
+// ===== auth =====
+const UNAME=/^[a-zA-Z0-9_]{3,20}$/;
+const mail=u=>u.toLowerCase()+'@players.hotel-game.app';
+function authUI(mode='in',msg=''){const a=$('auth');a.style.display='flex';
+ a.innerHTML=`<div class="acard"><div class="alogo">${GIFT}</div><h2>فندق الأحلام</h2><div class="atabs"><button data-m="in" class="${mode==='in'?'on':''}">تسجيل دخول</button><button data-m="up" class="${mode==='up'?'on':''}">حساب جديد</button></div>
+ <form id="af" autocomplete="on"><label>اسم المستخدم<input id="au" name="username" autocomplete="username" dir="ltr" placeholder="ahmad_99" required></label><label>كلمة المرور<input id="ap" name="password" type="password" autocomplete="${mode==='in'?'current-password':'new-password'}" dir="ltr" required></label>${mode==='up'?'<label>أعد كلمة المرور<input id="ap2" type="password" autocomplete="new-password" dir="ltr" required></label><small class="anote">اسم المستخدم: حروف إنجليزية أو أرقام أو _ (من 3 إلى 20). كلمة المرور 6 خانات على الأقل.</small>':''}
+ <div class="aerr" id="aerr">${msg}</div><button class="btn g" id="ago" type="submit" style="width:100%">${mode==='in'?'دخول':'إنشاء الحساب'}</button></form></div>`;
+ a.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>authUI(b.dataset.m));
+ $('af').onsubmit=async e=>{e.preventDefault();const u=$('au').value.trim(),p=$('ap').value;const err=m=>{$('aerr').textContent=m;$('ago').disabled=false};
+  if(!UNAME.test(u))return err('اسم المستخدم لازم يكون حروف إنجليزية أو أرقام أو _ (من 3 إلى 20)');if(p.length<6)return err('كلمة المرور لازم 6 خانات أو أكثر');
+  $('ago').disabled=true;$('aerr').textContent='لحظة…';
+  if(mode==='up'){if(p!==$('ap2').value)return err('كلمتين المرور مو متطابقة');const {data,error}=await sb.auth.signUp({email:mail(u),password:p,options:{data:{username:u}}});if(error)return err(/registered|exists/i.test(error.message)?'اسم المستخدم مأخوذ، جرّب اسم ثاني':'ما قدرنا ننشئ الحساب: '+error.message);if(!data.session)return err('الحساب انسوّى لكن يحتاج تفعيل. لازم صاحب اللعبة يطفي «Confirm email» في Supabase.');await afterLogin(data.user,true)}
+  else{const {data,error}=await sb.auth.signInWithPassword({email:mail(u),password:p});if(error)return err('اسم المستخدم أو كلمة المرور غلط');await afterLogin(data.user,false)}}}
+async function afterLogin(user,fresh){USER={id:user.id,name:(user.user_metadata&&user.user_metadata.username)||user.email.split('@')[0]};
+ const {data,error}=await sb.from('saves').select('data').eq('user_id',USER.id).maybeSingle();
+ if(error){authUI('in','ما قدرنا نجيب تقدّمك: '+error.message);return}
+ S=Object.assign(DEF(),data&&data.data?data.data:{});if(!data){dirty=true;await push()}
+ $('auth').style.display='none';$('acct').innerHTML=`<span>${USER.name}</span> <span id="cloud" class="cloud ok">☁ محفوظ</span> <button id="logout">خروج</button>`;$('acct').style.display='flex';
+ $('logout').onclick=async()=>{await push();await sb.auth.signOut();location.reload()};
+ if(!STARTED)boot();else{renderWorld();renderPanel()}}
+if(CLOUD){sb.auth.getSession().then(({data})=>{if(data&&data.session)afterLogin(data.session.user,false);else authUI('in')})}
+else boot();
 }
 </script>
 </body>

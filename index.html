@@ -43,6 +43,7 @@ svg.anim .clouds{animation:cloud 70s linear infinite alternate}@keyframes cloud{
 svg.anim .twk{transform-box:view-box;animation:twk 1.6s ease-in-out infinite}@keyframes twk{50%{transform:scale(.3);opacity:.3}}
 .view.moving svg.anim *{animation-play-state:paused}
 svg.anim.still *{animation:none!important}
+svg.anim .rsp{transform-box:view-box;animation:rsp 1.4s ease-in-out infinite alternate}@keyframes rsp{to{transform:translateY(-6px)}}
 .zoom{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
 .zoom button{width:42px;height:42px;border:0;border-radius:12px;background:rgba(255,250,241,.95);box-shadow:0 2px 0 var(--line);font:900 22px Cairo;color:var(--ink);cursor:pointer}
 .vlabel{z-index:3;position:absolute;top:10px;right:10px;background:rgba(255,250,241,.94);border-radius:12px;padding:4px 12px;font:800 15px Cairo}
@@ -389,6 +390,13 @@ KD.pool={names:['مسبح صغير','مسبح ببلاط أزرق','مسبح ك�
  if(t===3){s+=bx(.8,14.9,0,7.8,4.8,.1,'#b07a46');for(let x=1;x<8.6;x+=.4)s+=ln([[x,14.9,.101],[x,19.7,.101]],'#94632f',1);s+=W(1.7,15.6,7.6,19,.25,'#efe9dc');[[2.6,16.2],[4.6,16.2],[6.6,16.2],[3.6,18.4],[5.6,18.4]].forEach(([x,y])=>s+=glow(x,y,.12,26,'glowB'))}
  if(t===4){s+=bx(.6,14.8,0,8,6.3,.1,'#efeae0')+flat(.6,14.8,8.6,21.1,.101,'none',`stroke="${GC}" stroke-width="3"`)+W(1.4,15.4,7.8,19,.22,'#d4a73a')+cyl(4.6,20.1,0,.75,.3,'#efeae0')+ell(4.6,20.1,.3,.64,'url(#water)')+ell(4.6,20.1,.31,.75,'none',`stroke="${GC}" stroke-width="3"`);[[2.4,15.4],[4.6,15.4],[6.8,15.4]].forEach(([x,y])=>{const [X,Y]=P(x,y,.12);s+=`<path d="M${X} ${Y}q-12 -40 -26 6" stroke="#e8fbff" stroke-width="3" fill="none" opacity=".85"/>`+cyl(x,y-.05,0,.12,.4,G)});[[2.6,16.4],[4.6,16.4],[6.6,16.4],[3.6,18.4],[5.6,18.4]].forEach(([x,y])=>s+=glow(x,y,.12,30,'glowB'))}
  return s}};
+function car(x,y,c,lux){let s=bx(x+.1,y+.12,.12,1.65,.78,.34,c)+bx(x+.5,y+.18,.46,.85,.66,.3,shade(c,1.15))+pr({k:'y',c:y+.84+.005},x+.55,x+1.3,.5,.72,'#9fd3ea','opacity=".85"')+pr({k:'x',c:x+1.35+.005},y+.22,y+.8,.5,.72,'#9fd3ea','opacity=".85"')+[[x+.35,y+.9],[x+1.45,y+.9]].map(([a,b])=>dot(a,b,.1,3.6,'#1c1c1c')).join('');if(lux)s+=bx(x+.1,y+.12,.46,1.65,.78,.02,GC,{nf:1});return s}
+KD.parking={names:['موقف أسفلت بسيط','موقف مظلّل','موقف بخدمة صف السيارات','جراج سيارات فخمة'],draw(sl,t){if(!t)return '';let s=flat(19.3,15,21.6,19.6,.003,t===4?'#2f3236':'#4a4d52')+flat(19.3,15,21.6,19.6,.0035,'none',`stroke="${t===4?GC:'#e8e8e8'}" stroke-width="2"`);for(let i=1;i<4;i++)s+=ln([[19.3,15+i*1.15,.004],[21.6,15+i*1.15,.004]],t===4?GC:'#e8e8e8',2);
+ const cols=[null,['#c0392b','#2b6cb0'],['#c0392b','#2b6cb0','#7f8c8d'],['#1d1d22','#f4f4f4','#2b6cb0','#7a1f2b'],['#111111','#d4a73a','#f4f4f4','#7a1f2b']][t];cols.forEach((c,i)=>s+=car(19.45,15.12+i*1.15,c,t===4));
+ if(t>=2){[[19.35,15.05],[21.5,15.05],[19.35,19.5],[21.5,19.5]].forEach(([x,y])=>s+=bx(x,y,0,.08,.08,1.7,t===4?G:'#8a8f94',{nf:1}));s+=poly([[19.3,15,1.7],[21.6,15,1.7],[21.6,19.6,1.7],[19.3,19.6,1.7]],t===4?'#f7f1e1':'#e9eef1','opacity=".55" stroke="#c9c4ba"')}
+ if(t>=3)s+=bx(20.9,19.75,0,.55,.45,1.05,'#efe6d2')+bx(20.85,19.7,1.05,.65,.55,.08,t===4?G:'#7a5236')+personK(20.6,19.9,'mgr');
+ if(t===4)[[19.3,15],[21.6,15],[19.3,19.6]].forEach(([x,y])=>s+=glow(x,y,1.8,36));
+ return s}};
 KD.loungers={names:['كراسي بلاستيك','كراسي تشمّس خشبية','كراسي بوسائد ومظلات','أكواخ ملكية'],draw(sl,t){let s='';const spots=[[13.6,15.4],[15.2,15.4],[16.8,15.4],[13.6,17.8],[15.2,17.8],[16.8,17.8]].slice(0,[0,2,3,4,4][t]);
  spots.forEach(([x,y],i)=>{const l=LF({x,y,ori:'x'});
   if(t===1)s+=l.bx(0,0,.3,1.6,.6,.06,'#fafafa')+l.bx(0,0,.3,.06,.6,.45,'#fafafa')+l.bx(.1,.05,0,.05,.05,.3,'#ddd')+l.bx(1.5,.5,0,.05,.05,.3,'#ddd');
@@ -465,10 +473,11 @@ ROOMS.push({id:'G',name:'الحديقة والمسبح',type:'garden',b:[0,14.4,
  {id:'G_pool',kind:'pool',base:1000},
  {id:'G_lounge',kind:'loungers',base:300},
  {id:'G_lights',kind:'glights',base:250,pts:[[8.6,15],[11.6,15],[8.6,18],[11.6,18],[8.6,21],[11.6,21]].map(([x,y])=>x<10?[8.4,y]:[11.6,y])},
- {id:'G_palms',kind:'palms',base:400,pts:[[-.4,15.4],[-.5,18.8],[19.8,15.2],[19.9,18.7],[1.6,21.1],[13.3,21.1],[16.8,21.1]]}]});
+ {id:'G_park',kind:'parking',base:800,start:0},
+ {id:'G_palms',kind:'palms',base:400,pts:[[-.4,15.4],[-.5,18.8],[21.4,14.8],[21.3,20.7],[1.6,21.1],[13.3,21.1],[14.6,21.3]]}]});
 const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
 const SL={};ROOMS.forEach(r=>r.slots.forEach(s=>{s.roomId=r.id;SL[s.id]=s}));
-const SLOTNAME={floor:'الأرضية',wall:'الجدران',bed:'السرير',wardrobe:'الدولاب',sofa:'الكنبة',lamp:'الإضاءة',rug:'السجادة',decor:'الزينة',art:'اللوحة',majlis:'الجلسة',mtable:'طاولة القهوة',chand:'الثريا',dtable:'طاولة الطعام',chairs:'الكراسي',buffet:'البوفيه',fountain:'النافورة',hplants:'النباتات',pool:'المسبح',loungers:'كراسي المسبح',palms:'النخيل',glights:'إنارة الحديقة'};
+const SLOTNAME={floor:'الأرضية',wall:'الجدران',bed:'السرير',wardrobe:'الدولاب',sofa:'الكنبة',lamp:'الإضاءة',rug:'السجادة',decor:'الزينة',art:'اللوحة',majlis:'الجلسة',mtable:'طاولة القهوة',chand:'الثريا',dtable:'طاولة الطعام',chairs:'الكراسي',buffet:'البوفيه',fountain:'النافورة',hplants:'النباتات',pool:'المسبح',parking:'موقف السيارات',loungers:'كراسي المسبح',palms:'النخيل',glights:'إنارة الحديقة'};
 // wall segments: [x,y,w,d,h,owner, plane info for tall]
 const TALL=[{x:-.3,y:-.3,w:6.3,d:.3,o:'A',pl:{k:'y',c:.004},u:[0,6]},{x:6,y:-.3,w:8,d:.3,o:'H',pl:{k:'y',c:.004},u:[6,14]},{x:14,y:-.3,w:6.3,d:.3,o:'B',pl:{k:'y',c:.004},u:[14,20]},{x:-.3,y:0,w:.3,d:7,o:'A',pl:{k:'x',c:.004},u:[0,7]},{x:-.3,y:7,w:.3,d:7.3,o:'M',pl:{k:'x',c:.004},u:[7,14]}];
 const WINS={A:[{pl:{k:'x',c:.01},u:[2.4,3.6]},{pl:{k:'y',c:.01},u:[4.8,5.8]}],H:[{pl:{k:'y',c:.01},u:[6.9,8.2],tall:1},{pl:{k:'y',c:.01},u:[11.8,13.1],tall:1}],B:[{pl:{k:'y',c:.01},u:[18.6,19.6]},{pl:{k:'y',c:.01},u:[15.2,16.0]}],M:[{pl:{k:'x',c:.01},u:[7.6,8.7]},{pl:{k:'x',c:.01},u:[12.3,13.4]}]};
@@ -489,6 +498,7 @@ function prevPts(sl){
  if(k==='hplants'){return sl.pts.flatMap(({x,y})=>[[x-.5,y-.5,0],[x+.5,y+.5,0],[x,y,4.5]])}
  if(k==='majlis')return sl.segs.flatMap(g=>{const l=LF(g.o);return [[...l.m(0,0),0],[...l.m(g.len,1),0],[...l.m(0,0),1.2],[...l.m(g.len,1),1.2]]});
  if(k==='chairs')return [[7.6,8.8,0],[12.9,12.6,0],[7.6,8.8,1.6]];
+ if(k==='parking')return [[19.1,14.8,0],[21.8,19.8,0],[19.1,14.8,2.2]];
  if(k==='pool')return [[.5,14.7,0],[8.8,21.2,0],[.5,14.7,1.4]];
  if(k==='loungers')return [[13.3,15.1,0],[18.6,20.2,0],[13.3,15.1,3]];
  if(k==='palms'||k==='glights')return sl.pts.flatMap(([x,y])=>[[x-.6,y-.6,0],[x+.6,y+.6,0],[x,y,4.5]]);
@@ -509,7 +519,7 @@ function prevSVG(sl,t){
 
 // ================= state =================
 const KEY='dream_palace_v1';
-const DEF=()=>({coins:1000,tiers:{},rent:{},daily:{last:'',streak:0},intro:false,earned:0,staff:{},tix:{last:Date.now()},ms:null,ach:{},stat:{rents:0,tix:0,ups:0,rare:0,decor:0},auc:{day:'',bought:false},decor:{},title:''});
+const DEF=()=>({coins:1000,tiers:{},rent:{},daily:{last:'',streak:0},intro:false,earned:0,staff:{},tix:{last:Date.now()},ms:null,ach:{},stat:{rents:0,tix:0,ups:0,rare:0,decor:0},auc:{day:'',bought:false},decor:{},title:'',offers:[],offerT:0});
 let S=DEF();
 const CLOUD=!!(typeof SB_URL!=='undefined'&&SB_URL&&SB_KEY&&window.supabase);
 const sb=CLOUD?window.supabase.createClient(SB_URL,SB_KEY):null;
@@ -520,12 +530,12 @@ async function push(){if(!CLOUD||!USER||!dirty)return;dirty=false;setCloud('savi
 function setCloud(s){const e=document.getElementById('cloud');if(!e)return;e.textContent={saving:'☁ يحفظ…',ok:'☁ محفوظ',err:'☁ تعذّر الحفظ'}[s];e.className='cloud '+s}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
 window.addEventListener('pagehide',push);
-const tierOf=id=>S.tiers[id]??1;
+const tierOf=id=>S.tiers[id]??(SL[id]&&SL[id].start!=null?SL[id].start:1);
 const price=(sl,t)=>sl.base*MUL[t];
 const sellVal=(sl,t)=>Math.round(price(sl,t)*.5);
 const lux=sl=>price(sl,tierOf(sl.id))/10;
 const roomLux=r=>r.slots.reduce((a,s)=>a+lux(s),0);
-const roomLux1=r=>r.slots.reduce((a,s)=>a+s.base/10,0);
+const roomLux1=r=>r.slots.reduce((a,s)=>a+(s.start===0?0:s.base/10),0);
 const COMMON=['H','M','D','G'];
 function mult(){const a=COMMON.reduce((s,id)=>s+roomLux(RM[id]),0),b=COMMON.reduce((s,id)=>s+roomLux1(RM[id]),0);return Math.max(.6,Math.sqrt(a/b))}
 function palaceStars(){const a=ROOMS.reduce((s,r)=>s+roomLux(r),0),b=ROOMS.reduce((s,r)=>s+roomLux1(r),0);return Math.max(.5,Math.min(5,1+4*Math.log(Math.max(1,a/b))/Math.log(25)))}
@@ -611,7 +621,7 @@ function worldSVG(){
  s+=bx(9,14.45,-.3,2,.42,.2,'#efe7d8')+bx(9,14.87,-.3,2,.4,.1,'#e6dccb')+bx(8.55,14.2,0,.3,.3,1.5,'#eadcc0')+bx(11.15,14.2,0,.3,.3,1.5,'#eadcc0')+glow(8.7,14.35,1.65,30)+glow(11.3,14.35,1.65,30)+cyl(8.7,14.35,1.5,.12,.25,'#f6d77a')+cyl(11.3,14.35,1.5,.12,.25,'#f6d77a');
  // garden (lowered)
  GOFF=GD;
- s+=`<g data-room="G" transform="translate(0 ${GD})">${drawSlot('G_pool')}${drawSlot('G_lounge')}${drawSlot('G_lights')}${seasonDecor('garden')}${tourists()}${staffOn('guide')?personK(10.5,17.2,'guide'):''}${drawSlot('G_palms')}</g>`+seasonDecor('house');
+ s+=`<g data-room="G" transform="translate(0 ${GD})">${drawSlot('G_pool')}${drawSlot('G_lounge')}${drawSlot('G_park')}${drawSlot('G_lights')}${seasonDecor('garden')}${tourists()}${staffOn('guide')?personK(10.5,17.2,'guide'):''}${drawSlot('G_palms')}</g>`+seasonDecor('house');
  // perimeter front wall + gate
  s+=`<g transform="translate(0 ${GD})">`+bx(21.85,14.6,0,.25,7.45,.9,'#eadcc0')+bx(-1.1,21.8,0,9.2,.25,.9,'#eadcc0')+bx(11.9,21.8,0,10.2,.25,.9,'#eadcc0')+bx(8.1,21.6,0,.5,.6,2.4,'#e4d3b2')+bx(11.4,21.6,0,.5,.6,2.4,'#e4d3b2')+bx(8.0,21.55,2.4,3.9,.7,.4,'#eadcc0')+arch({k:'y',c:22.26},8.6,11.4,1.4,2.4,'none','stroke="#d4a73a" stroke-width="3"')+bx(9.75,21.6,2.8,.4,.6,.25,G)+glow(8.35,21.9,2.9,34)+glow(11.65,21.9,2.9,34)+cyl(8.35,21.9,2.8,.14,.3,'#f6d77a')+cyl(11.65,21.9,2.8,.14,.3,'#f6d77a')+`</g>`;
  GOFF=0;
@@ -620,7 +630,7 @@ function worldSVG(){
   s+=`<rect x="-3000" y="-3000" width="9000" height="9000" fill="#0b1336" opacity=".55" pointer-events="none"/><g opacity=".55" pointer-events="none">${LIGHTS.join('')}</g>`;
  }
  LIGHTS=null;
- s+=animL(`<g style="pointer-events:auto">${tixBadge()}${['A','B','C'].map(badge).join('')}</g>`);
+ s+=animL(`<g style="pointer-events:auto">${tixBadge()}${['A','B','C'].map(badge).join('')}</g>`+['A','B','C'].map(rsSVG).join(''));
  return s;
 }
 let sel=null;
@@ -667,6 +677,7 @@ $('zin').onclick=()=>zoomBy(.75);$('zout').onclick=()=>zoomBy(1.33);$('zfit').on
 function tap(cx,cy){const svg=view.querySelector('svg.world');svg.style.pointerEvents='auto';const el=document.elementFromPoint(cx,cy);if(!el)return;
  const c=el.closest('[data-collect]');if(c){collect(c.dataset.collect);return}
  const tx=el.closest('[data-tix]');if(tx){collectTix();return}
+ const rs=el.closest('[data-rs]');if(rs){serveRS(rs.dataset.rs);return}
  const s=el.closest('[data-slot]');const r=el.closest('[data-room]');
  if(s){const sl=SL[s.dataset.slot];if(sel!==sl.roomId)focusRoom(sl.roomId);openShop(sl.id);return}
  if(r){focusRoom(r.dataset.room)}}
@@ -684,13 +695,13 @@ function renderPanel(){
  if(!sel){
   const st=palaceStars();
   p.innerHTML=`<div class="ph"><h2>فندقك</h2></div><div class="sum"><div><b>${st.toFixed(1)}</b><small>نجوم الفندق</small></div><div><b>×${mult().toFixed(2)}</b><small>مكافأة الإيجار</small></div><div><b>${fmt(S.earned)}</b><small>أرباحك</small></div></div>
-  ${seasonBanner()}<div class="it" style="margin-bottom:8px"><div class="ic">${TICKET}</div><div class="tx"><b>زوار المطعم والمسبح</b><small><span class="tixp">${fmt(visPending())}</span> زائر × ${VISIT} = <span class="tixc">${fmt(tixPending())}</span> عملة · يجيك ${(visRate()*60).toFixed(0)} زائر بالساعة${staffOn('guide')?' (التسويق ×2)':''}</small></div><button class="btn" data-tixc="1" ${tixPending()<1?'disabled':''}>استلم</button></div>${staffSummary()}
+  ${seasonBanner()}${offersHTML()}<div class="it" style="margin-bottom:8px"><div class="ic">${TICKET}</div><div class="tx"><b>زوار المطعم والمسبح</b><small><span class="tixp">${fmt(visPending())}</span> زائر × ${visitVal()}${tierOf('G_park')?' (منها موقف '+PARKB[tierOf('G_park')]+')':''} = <span class="tixc">${fmt(tixPending())}</span> عملة · يجيك ${(visRate()*60).toFixed(0)} زائر بالساعة${staffOn('guide')?' (التسويق ×2)':''}</small></div><button class="btn" data-tixc="1" ${tixPending()<1?'disabled':''}>استلم</button></div>${staffSummary()}
   <div class="suites">${['A','B','C'].map(id=>{const rt=S.rent[id],r=RM[id];const left=rt?rt.end-Date.now():0;return `<div class="su"><div class="tx"><b>${r.name}</b><small>${!rt?'فاضي — '+fmt(perMin(r))+' بالدقيقة':left>0?rt.guest+' · <span class="cd" data-r="'+id+'">'+clock(left)+'</span>':'الضيوف غادروا'}</small></div>${!rt?`<button class="btn g" data-go="${id}">أجّر</button>`:left<=0?`<button class="btn" data-collect="${id}">${COIN}${fmt(rt.amt)}</button>`:`<button class="btn s" data-go="${id}">عرض</button>`}</div>`}).join('')}</div>
   <div class="rooms">${ROOMS.filter(r=>r.type!=='suite').map(r=>`<button data-go="${r.id}">${r.name}</button>`).join('')}</div>
   <p class="hint">اضغط على أي غرفة أو قطعة أثاث في الفندق. اسحب للتحرك، واستخدم + و − للتكبير. كل ما زادت فخامة المجلس واللوبي والمطعم والحديقة، زادت مكافأة الإيجار لكل الأجنحة.</p>`;
  }else{
   const r=RM[sel];
-  p.innerHTML=`<div class="ph"><button class="back" id="backBtn">← الفندق</button><h2>${r.name}</h2><span class="lux">فخامة ${fmt(roomLux(r))}</span></div>${r.type==='suite'?suiteCard(sel):''}${r.type!=='suite'?`<div class="impact">${r.name} ما تتأجّر، لكن فخامتها ترفع <b>مكافأة الإيجار</b> (الحين ×${mult().toFixed(2)}) لكل الأجنحة. الإيجار الكلي الحين <b>${fmt(totalRent())} بالدقيقة</b>.</div>`:`<div class="impact">إيجار ${r.name}: <b>${fmt(perMin(r))} بالدقيقة</b> = فخامة ${fmt(roomLux(r))} × 0.25 × مكافأة الفندق ×${mult().toFixed(2)} × الطقم ×${setBonus(r).toFixed(2)} × الموظفين ×${staffRent().toFixed(2)} × الموسم ×${seasonMul().toFixed(2)}<br>${setInfo(r)}</div>`}
+  p.innerHTML=`<div class="ph"><button class="back" id="backBtn">← الفندق</button><h2>${r.name}</h2><span class="lux">فخامة ${fmt(roomLux(r))}</span></div>${r.type==='suite'?suiteCard(sel)+offersHTML():''}${r.type!=='suite'?`<div class="impact">${r.name} ما تتأجّر، لكن فخامتها ترفع <b>مكافأة الإيجار</b> (الحين ×${mult().toFixed(2)}) لكل الأجنحة. الإيجار الكلي الحين <b>${fmt(totalRent())} بالدقيقة</b>.</div>`:`<div class="impact">إيجار ${r.name}: <b>${fmt(perMin(r))} بالدقيقة</b> = فخامة ${fmt(roomLux(r))} × 0.25 × مكافأة الفندق ×${mult().toFixed(2)} × الطقم ×${setBonus(r).toFixed(2)} × الموظفين ×${staffRent().toFixed(2)} × الموسم ×${seasonMul().toFixed(2)}<br>${setInfo(r)}</div>`}
   ${r.slots.map(sl=>{const t=tierOf(sl.id);return `<div class="slot"><div class="pv">${prevSVG(sl,t)}</div><div class="tx"><b>${SLOTNAME[sl.kind]}</b><small>${t?nameOf(sl,t):'فارغ'} ${tierStars(t)}</small>${t<4?`<div class="fx2"><span>الترقية: الإيجار ${sgn(effect(sl.id,t+1).dRent)}/د</span></div>`:''}</div><button class="btn ${t<4?'':'s'}" data-shop="${sl.id}">${t<4?'طوّر':'عرض'}</button></div>`}).join('')}`;
   $('backBtn').onclick=()=>focusRoom(null);
  }
@@ -698,7 +709,7 @@ function renderPanel(){
  p.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>openShop(b.dataset.shop));
  p.querySelectorAll('[data-rent]').forEach(b=>b.onclick=()=>rent(b.dataset.rent,+b.dataset.d));
  p.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>collect(b.dataset.collect));
- p.querySelectorAll('[data-tixc]').forEach(b=>b.onclick=collectTix);p.querySelectorAll('[data-nav2]').forEach(b=>b.onclick=()=>openNav(b.dataset.nav2));
+ p.querySelectorAll('[data-tixc]').forEach(b=>b.onclick=collectTix);p.querySelectorAll('[data-offer]').forEach(b=>b.onclick=()=>acceptOffer(b.dataset.offer,b.dataset.r));p.querySelectorAll('[data-nav2]').forEach(b=>b.onclick=()=>openNav(b.dataset.nav2));
 }
 // ================= actions =================
 function modal(html,after){$('mbox').innerHTML=html;$('modal').classList.add('on');after&&after($('mbox'))}
@@ -718,6 +729,7 @@ function fxChips(id,n){const e=effect(id,n),sl=SL[id],suite=RM[sl.roomId].type==
  if(suite)c.push(`<span class="${cls(e.dRoom*60)}">${RM[sl.roomId].name}: ${sgn(e.dRoom*60)} بالساعة</span>`);
  else c.push(`<span class="${cls(e.m1-e.m0)}">المكافأة ×${e.m0.toFixed(2)} ← ×${e.m1.toFixed(2)}</span>`);
  c.push(`<span class="${cls(e.st1-e.st0)}">النجوم ${e.st0.toFixed(1)} ← ${e.st1.toFixed(1)}</span>`);
+ if(sl.kind==='parking')c.push(`<span>كل زائر ${VISIT0+PARKB[tierOf(id)]} ← ${VISIT0+PARKB[n]}</span>`);
  return `<div class="fx2">${c.join('')}</div>`}
 function openShop(id){const sl=SL[id],t=tierOf(id),k=KD[sl.kind];const sv=t?sellVal(sl,t):0;
  const rows=(t===5?[1,2,3,4,5]:[1,2,3,4]).map(n=>{const net=price(sl,n)-sv;const cur=n===t;return `<div class="ti ${cur?'cur':''}"><div class="pv">${prevSVG(sl,n)}</div><div class="tx"><b>${nameOf(sl,n)}</b><small>${tierStars(n)} · السعر ${fmt(price(sl,n))} · فخامة ${fmt(price(sl,n)/10)}</small>${cur?'':fxChips(id,n)}</div><div class="act">${cur?'<span class="tag">عندك الحين</span>':`<button class="btn ${n>t?'g':''}" data-buy="${n}" ${S.coins<net?'disabled':''}>${COIN}${net>=0?fmt(net):'+'+fmt(-net)}</button><span class="tag" style="color:#6b5a44">${t?(net>=0?'بعد بيع القديمة':'تبيع وتستبدل'):''}</span>`}</div></div>`}).join('');
@@ -760,12 +772,13 @@ function personK(x,y,k){const [X,Y]=P(x,y,0);const C={rec:{b:'#22324f',h:'#fff'}
  if(k==='guide')s+=`<rect x="10" y="-40" width="3" height="18" fill="#555"/><rect x="6" y="-48" width="13" height="9" fill="#2f8f57"/>`;
  return s+'</g>'}
 // tourists
-const VISIT=10;
+const VISIT0=10;const PARKB=[0,2,4,7,10,10];
+const visitVal=()=>VISIT0+PARKB[tierOf('G_park')];
 function visRate(){return .2*palaceStars()**2*(staffOn('guide')?2:1)*seasonMul()}
-function tixRate(){return visRate()*VISIT}
+function tixRate(){return visRate()*visitVal()}
 function visPending(){const ms=Math.min(Date.now()-(S.tix.last||Date.now()),12*HR);return Math.floor(ms/60000*visRate())}
-function tixPending(){return visPending()*VISIT}
-function collectTix(){const n=visPending(),v=n*VISIT;if(n<1)return;S.coins+=v;S.earned+=v;S.tix.last=Date.now();S.stat.tix++;bump('tix');bump('earn',v);save();renderWorld();renderPanel();bumpCoins();toast(`${TICKET.replace('<svg','<svg width="24" height="24"')} استلمت ${fmt(v)} من ${fmt(n)} زائر (كل زائر ${VISIT})`);checkAch()}
+function tixPending(){return visPending()*visitVal()}
+function collectTix(){const n=visPending(),v=n*visitVal();if(n<1)return;S.coins+=v;S.earned+=v;S.tix.last=Date.now();S.stat.tix++;bump('tix');bump('earn',v);save();renderWorld();renderPanel();bumpCoins();toast(`${TICKET.replace('<svg','<svg width="24" height="24"')} استلمت ${fmt(v)} من ${fmt(n)} زائر (كل زائر ${visitVal()})`);checkAch()}
 // walking people (SMIL motion inside the light overlay layer)
 function walker(route,body,speed,phase){const pts=route.map(([x,y])=>P(x,y,0));const [x0,y0]=pts[0];let len=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];len+=Math.hypot(b[0]-a[0],b[1]-a[1])}const dur=Math.max(4,len/speed);
  const path='M0 0 '+pts.slice(1).map(p=>`L${(p[0]-x0).toFixed(1)} ${(p[1]-y0).toFixed(1)}`).join(' ')+' Z';
@@ -790,7 +803,7 @@ function seasonDecor(where){const id=seasonNow();if(!id||!S.decor[seasonKey(id)]
    if(id==='ramadan')[[8.7,14.35],[11.3,14.35],[5,14.4],[15,14.4]].forEach(([x,y])=>{const [A,B]=P(x,y,1.2);s+=glow(x,y,1,26)+`<g transform="translate(${A} ${B})"><path d="M0 -14 L8 -6 L7 8 L0 13 L-7 8 L-8 -6Z" fill="#e8a33a" stroke="#7a4a1a" stroke-width="1.5"/><circle r="3.5" fill="#fff3a8"/></g>`})}
   if(id==='national'||id==='founding'){const fc=id==='national'?'#0f7a3e':'#7a5a2a';[[-.9,-.9,5.5],[20.8,-.9,5.5],[-.9,13.9,5.5],[8.35,21.9,2.6],[11.65,21.9,2.6]].forEach(([x,y,z],i)=>{const off=i>=3?.3*S_:0;const [X,Y]=P(x,y,z);s+=`<g transform="translate(0 ${off})"><path d="M${X} ${Y}v-46" stroke="#ddd" stroke-width="2.5"/><path class="flag" d="M${X} ${Y-46}h30q-4 8 0 16h-30z" fill="${fc}"/><path d="M${X+5} ${Y-35}h20" stroke="#fff" stroke-width="2"/></g>`});for(let x=.3;x<20;x+=.5){const [A,B]=P(x,14.38,1.05);s+=`<circle cx="${A}" cy="${B}" r="3.2" fill="${Math.round(x*2)%2?'#0f7a3e':'#fff'}"/>`}}
  }else{
-  if(id==='winter'){const x=18.6,y=19.6;s+=flat(x-.2,y-.2,x+2.4,y+1.8,.004,'#9b2c2c')+flat(x,y,x+2.2,y+1.6,.005,'none','stroke="#f2c76b" stroke-width="2"')+poly([[x,y,0],[x+2.2,y,0],[x+1.1,y,1.5]],'#2b2420')+poly([[x+2.2,y,0],[x+2.2,y+1.2,0],[x+1.1,y+1.2,1.5],[x+1.1,y,1.5]],'#3a312a')+poly([[x,y+1.2,0],[x+2.2,y+1.2,0],[x+1.1,y+1.2,1.5]],'#4a3f36')+ln([[x+.3,y+1.2,.3],[x+1.9,y+1.2,.3]],'#d9c9a3',2)+ln([[x+.6,y+1.2,.75],[x+1.6,y+1.2,.75]],'#d9c9a3',2);const fx=x+1.1,fy=y+2.4;s+=glow(fx,fy,.3,60)+cyl(fx,fy,0,.35,.12,'#5a4a3a')+(()=>{const [A,B]=P(fx,fy,.12);return animL(`<path class="jet" d="M${A-8} ${B}q2 -16 8 -26q6 10 8 26z" fill="#ff9a2a"/><path class="jet" style="animation-delay:-.4s" d="M${A-4} ${B}q1 -10 4 -16q3 6 4 16z" fill="#ffe27a"/>`)})()+dallah(fx+.55,fy-.2,0,'#d4a73a',1.1)}
+  if(id==='winter'){const x=15.6,y=20.0;s+=flat(x-.2,y-.2,x+2.4,y+1.8,.004,'#9b2c2c')+flat(x,y,x+2.2,y+1.6,.005,'none','stroke="#f2c76b" stroke-width="2"')+poly([[x,y,0],[x+2.2,y,0],[x+1.1,y,1.5]],'#2b2420')+poly([[x+2.2,y,0],[x+2.2,y+1.2,0],[x+1.1,y+1.2,1.5],[x+1.1,y,1.5]],'#3a312a')+poly([[x,y+1.2,0],[x+2.2,y+1.2,0],[x+1.1,y+1.2,1.5]],'#4a3f36')+ln([[x+.3,y+1.2,.3],[x+1.9,y+1.2,.3]],'#d9c9a3',2)+ln([[x+.6,y+1.2,.75],[x+1.6,y+1.2,.75]],'#d9c9a3',2);const fx=x+2.9,fy=y+.7;s+=glow(fx,fy,.3,60)+cyl(fx,fy,0,.35,.12,'#5a4a3a')+(()=>{const [A,B]=P(fx,fy,.12);return animL(`<path class="jet" d="M${A-8} ${B}q2 -16 8 -26q6 10 8 26z" fill="#ff9a2a"/><path class="jet" style="animation-delay:-.4s" d="M${A-4} ${B}q1 -10 4 -16q3 6 4 16z" fill="#ffe27a"/>`)})()+dallah(fx+.55,fy-.2,0,'#d4a73a',1.1)}
   if(id==='summer')[[2,20.2],[6,20.2]].forEach(([x,y])=>{const [X,Y]=P(x,y,0);s+=`<path d="M${X} ${Y}V${Y-70}" stroke="#ddd" stroke-width="3"/><path d="M${X-44} ${Y-56}Q${X} ${Y-92} ${X+44} ${Y-56}Z" fill="#f5a623" stroke="#c97a12" stroke-width="2"/><path d="M${X-44} ${Y-56}Q${X-22} ${Y-50} ${X} ${Y-56}Q${X+22} ${Y-50} ${X+44} ${Y-56}" fill="#fff" opacity=".6"/>`+bx(x+.6,y-.2,0,.3,.3,1.4,'#eee')+animL(`<ellipse cx="${X+30}" cy="${Y-54}" rx="22" ry="14" fill="#e8fbff" opacity=".5" class="jet"/>`)})
  }
  return s}
@@ -821,6 +834,9 @@ const ACH=[
  {id:'stf',n:'صاحب عمل',d:'وظّف أول موظف',c:()=>Object.keys(S.staff).length>0,rw:1000},
  {id:'tix',n:'وجهة سياحية',d:'استلم دخل الزوار 10 مرات',c:()=>S.stat.tix>=10,rw:2000},
  {id:'dec',n:'روح الموسم',d:'ركّب زينة موسم',c:()=>S.stat.decor>=1,rw:1500},
+ {id:'vip',n:'فندق المشاهير',d:'استقبل أول ضيف VIP',c:()=>(S.stat.vip||0)>=1,rw:3000},
+ {id:'rs',n:'خدمة خمس نجوم',d:'لبِّ 20 طلب خدمة غرف',c:()=>(S.stat.rs||0)>=20,rw:2500},
+ {id:'park',n:'موقف VIP',d:'ابنِ موقف سيارات',c:()=>tierOf('G_park')>=1,rw:800},
  {id:'rare',n:'جامع التحف',d:'اشترِ قطعة نادرة من المزاد',c:()=>S.stat.rare>=1,rw:10000},
  {id:'all',n:'الفندق الملكي',d:'خلّ كل قطع الفندق ملكية أو نادرة',c:()=>Object.keys(SL).every(id=>tierOf(id)>=4),rw:100000}];
 let achQ=[];
@@ -839,6 +855,24 @@ function openAuc(){const st=aucState();const sl=aucSlot();S.auc.seen=aucKey();sa
  if(st!=='open'){modal(`<h2>المزاد</h2><div class="sub">${st==='bought'?`اشتريت قطعة هذا المزاد! المزاد الجاي بعد ${clock(winStart()+WIN-Date.now())}`:st==='gone'?`انباعت القطعة لمزايد ثاني! المزاد الجاي بعد ${clock(winStart()+WIN-Date.now())} وكن أسرع.`:'عندك كل القطع النادرة!'}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal);return}
  const t=tierOf(sl.id),sv=t?sellVal(sl,t):0,pr=aucPrice(sl),net=pr-sv;
  modal(`<h2>المزاد</h2><div class="sub">قطعة نادرة ما تلقاها في المتجر. كل 4 ساعات تطلع قطعة جديدة، وسعرها ينزل مع الوقت، لكن فيه مزايدين ثانين ممكن يشترونها في أي لحظة!</div><div class="ti cur"><div class="pv" style="width:130px;height:100px">${prevSVG(sl,5)}</div><div class="tx"><b>${RARE[sl.kind]}</b><small>${tierStars(5)} · ${SLOTNAME[sl.kind]} في ${RM[sl.roomId].name} · فخامة ${fmt(price(sl,5)/10)}</small>${fxChips(sl.id,5)}</div></div><div class="price">${COIN.replace('<svg','<svg width="26" height="26" style="vertical-align:middle"')} <span class="aucp">${fmt(pr)}</span></div><div class="sub" style="text-align:center">${t?`تنباع القطعة الحالية بـ ${fmt(sv)} فتدفع ${fmt(net)}`:''} · ينتهي المزاد بعد <span class="aucl">${clock(winStart()+WIN-Date.now())}</span></div><div class="mfoot"><button class="btn g" id="bid" ${S.coins<net?'disabled':''}>اشترِ الحين</button><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;m.querySelector('#bid').onclick=()=>{const p2=aucPrice(sl),n2=p2-(tierOf(sl.id)?sellVal(sl,tierOf(sl.id)):0);if(S.coins<n2||aucState()!=='open')return;S.coins-=n2;S.tiers[sl.id]=5;S.auc={day:aucKey(),bought:true,seen:aucKey()};S.stat.rare++;bump('up');save();closeModal();renderWorld();renderPanel();bumpCoins();sparkSlot(sl.id);toast(`مبروك! ${RARE[sl.kind]} صارت في ${RM[sl.roomId].name}`);checkAch()}})}
+// ===== booking requests (VIP + guest wishes) =====
+const REQS=[{k:'bed',t:4,x:'سرير ملكي'},{k:'bed',t:3,x:'سرير فاخر'},{k:'sofa',t:3,x:'كنبة مخملية فاخرة'},{k:'lamp',t:3,x:'ثريا كريستال'},{k:'rug',t:3,x:'سجادة فارسية'},{k:'wardrobe',t:3,x:'دولاب بمرآة'},{k:'floor',t:3,x:'أرضية رخام'},{k:'sofa',t:2,x:'كنبة عصرية'},{k:'bed',t:2,x:'سرير منجّد'},{g:'G_pool',t:3,x:'مسبح كبير'},{g:'H_fountain',t:3,x:'نافورة رخام'},{g:'D_table',t:3,x:'مطعم فاخر'},{g:'G_park',t:2,x:'موقف مظلّل'}];
+const VIPN=['الشيخ أبو خالد','رجل أعمال عالمي','نجم مشهور','وفد دبلوماسي','أميرة من الخليج','لاعب منتخب'];
+function meets(o,rid){const r=RM[rid];if(o.vip)return roomLux(r)>=2.6*roomLux1(r);const q=REQS[o.q];return q.g?tierOf(q.g)>=q.t:tierOf(rid+'_'+q.k)>=q.t}
+function needText(o){return o.vip?'جناح كل أثاثه «جيد» تقريباً أو أفخم':`جناح فيه ${REQS[o.q].x} أو أفخم`}
+function newOffer(){const vip=Math.random()<.3;const o={id:Date.now()+''+rnd(999),vip,mult:vip?3:2,d:[0,1,1,2][rnd(4)],exp:Date.now()+30*60000};if(vip)o.guest=VIPN[rnd(VIPN.length)];else{o.q=rnd(REQS.length);o.guest=GUESTS[rnd(GUESTS.length)]}return o}
+function tickOffers(){const now=Date.now(),n0=S.offers.length;S.offers=S.offers.filter(o=>o.exp>now);let added=0;if(S.offers.length<3&&now-(S.offerT||0)>=6*60000){S.offers.push(newOffer());S.offerT=now;added=1}if(!n0&&!S.offers.length){}if(added||n0!==S.offers.length)save();return added}
+function offerAmt(o,rid){return Math.round(perMin(RM[rid])*DURS[o.d].k*o.mult)}
+function offersHTML(){if(!S.offers.length)return '';return `<div class="impact" style="background:#fff4dc;border:1px solid #ecd29a"><b style="font-size:15px">طلبات الحجز</b><div class="list" style="margin-top:8px">${S.offers.map(o=>{const ok=['A','B','C'].filter(id=>!S.rent[id]&&meets(o,id));const any=['A','B','C'].some(id=>meets(o,id));return `<div class="it"${o.vip?' style="border-color:#e2b13c;background:#fffaf0"':''}><div class="tx"><b>${o.vip?'<span style="color:#a97c12">VIP</span> ':''}${o.guest}</b><small>يبي ${needText(o)} · ${DURS[o.d].n} · يدفع ×${o.mult} · ينتهي بعد <span class="ocd" data-e="${o.exp}">${clock(o.exp-Date.now())}</span></small><div class="fx2">${ok.length?ok.map(id=>`<button class="btn g" style="min-height:36px;font-size:13px" data-offer="${o.id}" data-r="${id}">أجّر ${RM[id].name} +${fmt(offerAmt(o,id))}</button>`).join(''):`<span class="neg">${any?'الأجنحة المناسبة مشغولة الحين':'ما عندك جناح مناسب — طوّر الأثاث'}</span>`}</div></div></div>`}).join('')}</div></div>`}
+function acceptOffer(oid,rid){const o=S.offers.find(x=>x.id===oid);if(!o||S.rent[rid]||!meets(o,rid))return;const D=DURS[o.d],now=Date.now();S.rent[rid]={start:now,end:now+D.m*60000,amt:offerAmt(o,rid),d:o.d,guest:(o.vip?'VIP · ':'')+o.guest,vip:o.vip};S.offers=S.offers.filter(x=>x.id!==oid);S.stat.rents++;S.stat.vip=(S.stat.vip||0)+(o.vip?1:0);bump('rent');save();renderWorld();renderPanel();toast(`${o.vip?'ضيف VIP وصل! ':'وصلوا '}${o.guest} — بيدفعون ${fmt(S.rent[rid].amt)}`);checkAch()}
+// ===== room service (quick taps while guests stay) =====
+let RSV={};const RSK=[{n:'قهوة وتمر',c:'#7a4a2a'},{n:'عشاء',c:'#e86f4a'},{n:'مناشف',c:'#2b8fe0'},{n:'كيكة',c:'#ff7ab6'},{n:'عصير',c:'#f5a623'}];
+function rsReward(rid){return Math.max(10,Math.round(perMin(RM[rid])*.5*(staffOn('chef')?1.5:1)))}
+function rsSVG(rid){const b=RSV[rid];if(!b)return '';const r=RM[rid],k=RSK[b.k];const [X,Y]=P((r.b[0]+r.b[2])/2+.6,(r.b[1]+r.b[3])/2+1.2,3.2);
+ return `<g class="rsb" data-rs="${rid}" style="cursor:pointer;pointer-events:auto"><g class="rsp" style="transform-origin:${X}px ${Y}px"><path d="M${X-46} ${Y-24}h92a12 12 0 0112 12v18a12 12 0 01-12 12h-38l-8 12-8-12h-38a12 12 0 01-12-12v-18a12 12 0 0112-12z" fill="#fffaf1" stroke="${k.c}" stroke-width="3"/><circle cx="${X-30}" cy="${Y-3}" r="11" fill="${k.c}"/><path d="M${X-35} ${Y-3}h10M${X-30} ${Y-8}v10" stroke="#fff" stroke-width="2.5"/><text x="${X+10}" y="${Y+3}" font-family="Cairo,Tahoma" font-weight="900" font-size="14" text-anchor="middle" fill="#2f2114">${k.n}</text></g></g>`}
+function tickRS(){const now=Date.now(),A=view.querySelector('svg.anim');['A','B','C'].forEach(id=>{const rt=S.rent[id],b=RSV[id];if(b&&(b.exp<now||!rt||rt.end<=now)){delete RSV[id];const e=A&&A.querySelector(`[data-rs="${id}"]`);if(e)e.remove()}
+  if(!RSV[id]&&rt&&rt.end>now&&Math.random()<1/50){RSV[id]={k:rnd(RSK.length),exp:now+45000};if(A)A.insertAdjacentHTML('beforeend',rsSVG(id))}})}
+function serveRS(rid){const b=RSV[rid];if(!b)return;const v=rsReward(rid);delete RSV[rid];const e=view.querySelector(`[data-rs="${rid}"]`);if(e)e.remove();S.coins+=v;S.earned+=v;S.stat.rs=(S.stat.rs||0)+1;bump('earn',v);save();bumpCoins();renderTop();toast(`${COIN} خدمة غرف ${RM[rid].name}: +${fmt(v)}${staffOn('chef')?' (الطباخ ×1.5)':''}`);checkAch()}
 // nav
 function openNav(k){({ms:openMs,ach:openAch,staff:openStaff,auc:openAuc,season:openSeason})[k]()}
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>openNav(b.dataset.nav));
@@ -848,10 +882,10 @@ function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector
  const id=seasonNow();set('season',id&&!S.decor[seasonKey(id)]?true:0);set('ach',0);set('staff',0)}
 // ticking
 let lastReady='';
-setInterval(()=>{if(!STARTED)return;const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
+setInterval(()=>{if(!STARTED)return;tickRS();document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
 // boot
 function boot(){STARTED=true;
-ensureMs();autoMgr();vb=fitVB();renderWorld();renderPanel();setTimeout(checkAch,1500);
+ensureMs();if(!S.offers.length){S.offers=[newOffer(),newOffer()];S.offerT=Date.now();save()}else tickOffers();autoMgr();vb=fitVB();renderWorld();renderPanel();setTimeout(checkAch,1500);
 lastReady=['A','B','C'].filter(id=>S.rent[id]&&S.rent[id].end<=Date.now()).join('');
 if(!S.intro)modal(`<div class="center"><div class="av">${GIFT}</div><h2>مبروك! هذا فندقك</h2><p style="line-height:1.8;font-weight:700">الفندق مؤثث بأثاث عادي. <b>أجّر الأجنحة الثلاثة للنزلاء</b> واجمع الإيجار، واستلم <b>دخل الزوار</b> من المطعم والمسبح، وخذ <b>مكافأتك اليومية</b>.<br>بعدها بع الأثاث القديم واشترِ أثاث أفخم: الجناح الأفخم إيجاره أعلى، والمجلس واللوبي والمطعم والحديقة ترفع نجوم الفندق ومكافأة الإيجار لكل الأجنحة.</p><button class="btn g" id="go" style="width:100%">يلا نبدأ</button></div>`,m=>m.querySelector('#go').onclick=()=>{S.intro=true;save();closeModal();openDaily()});
 }

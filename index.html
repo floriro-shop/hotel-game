@@ -181,8 +181,6 @@ svg.anim .rainr{animation:rain .5s linear infinite}@keyframes rain{to{transform:
 svg.anim .dust{animation:dst 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes dst{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(1.8) translateY(-8px)}}
 svg.anim .hmr{animation:hmr .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:0 100%}@keyframes hmr{to{transform:rotate(-35deg)}}
 svg.anim .ledb{animation:led 1s steps(2) infinite}@keyframes led{50%{opacity:0}}
-.view.cine::before,.view.cine::after{content:'';position:absolute;left:0;right:0;height:11%;background:#000;z-index:5;pointer-events:none}.view.cine::before{top:0}.view.cine::after{bottom:0}.view.cine .zoom,.view.cine .vlbl{opacity:0;pointer-events:none}
-#cinecap{position:absolute;bottom:14%;left:0;right:0;text-align:center;z-index:6;font:900 24px Cairo;color:#fff;text-shadow:0 2px 10px #000;opacity:0;pointer-events:none}#cinecap.show{animation:cap 3.4s ease}@keyframes cap{15%,80%{opacity:1}100%{opacity:0}}
 .soon.isl{border-style:solid;border-color:#3aa7d8;background:linear-gradient(#e6f7ff,#cdeefd);color:#1d6fb0}
 .rlog{font:600 12px Cairo;padding:3px 0;border-bottom:1px dashed #ecdcc0}
 .nav button{position:relative;border:0;border-radius:14px;background:var(--card);box-shadow:0 3px 0 var(--line);min-height:54px;padding:4px 1px;font:800 11px Cairo;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -263,7 +261,7 @@ svg.anim .ledb{animation:led 1s steps(2) infinite}@keyframes led{50%{opacity:0}}
   <button class="soon isl" id="islBtn">🏝️ الجزيرة الخاصة</button>
  <div class="view" id="view">
   <div class="vlabel" id="vlabel">الفندق</div>
-  <div class="zoom"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="عرض الفندق كامل" style="font-size:18px">⤢</button><button id="zmot" aria-label="تشغيل أو إيقاف الحركة" style="font-size:18px">〰</button><button id="zparty" aria-label="حفلة" style="font-size:18px">🎉</button><button id="zcine" aria-label="جولة سينمائية" style="font-size:18px">🎬</button></div>
+  <div class="zoom"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="عرض الفندق كامل" style="font-size:18px">⤢</button><button id="zmot" aria-label="تشغيل أو إيقاف الحركة" style="font-size:18px">〰</button><button id="zparty" aria-label="حفلة" style="font-size:18px">🎉</button></div>
   <div class="fx" id="fx"></div>
  </div>
  <div class="panel" id="panel"></div>
@@ -616,11 +614,12 @@ function prevPts(sl){
 function prevSVG(sl,t){
  const pts=prevPts(sl).map(p=>P(...p));let x1=Math.min(...pts.map(p=>p[0])),x2=Math.max(...pts.map(p=>p[0])),y1=Math.min(...pts.map(p=>p[1])),y2=Math.max(...pts.map(p=>p[1]));const pad=Math.max(x2-x1,y2-y1)*.08+6;x1-=pad;x2+=pad;y1-=pad;y2+=pad;
  let inner='';const k=sl.kind;
- if(k==='chairs')inner=KD.chairs.draw(sl,Math.min(t,4),0)+KD.dtable.draw(SL.D_table,Math.max(1,Math.min(4,tierOf('D_table'))))+KD.chairs.draw(sl,Math.min(t,4),1);
+ if(t===0&&k!=='floor'&&k!=='wall'){}
+ else if(k==='chairs')inner=KD.chairs.draw(sl,Math.min(t,4),0)+KD.dtable.draw(SL.D_table,Math.max(1,Math.min(4,tierOf('D_table'))))+KD.chairs.draw(sl,Math.min(t,4),1);
  else if(k==='hplants')inner=KD.hplants.draw(sl,Math.min(t,4),0)+KD.hplants.draw(sl,Math.min(t,4),1);
  else if(k==='wall')inner=drawWalls(sl.room,t);
  else inner=KD[k].draw(sl,Math.min(t,4))+(t===5?aura(sl):'');
- if(t===0&&k!=='floor'&&k!=='wall')inner=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2}" font-size="${(x2-x1)/6}" text-anchor="middle" fill="#b9a789" font-family="Cairo">فارغ</text>`;
+ if(t===0&&k!=='floor'&&k!=='wall')inner=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2}" font-size="${Math.max((x2-x1)/6,(y2-y1)/3)}" dominant-baseline="middle" text-anchor="middle" fill="#b9a789" font-family="Cairo">فارغ</text>`;
  return `<svg viewBox="${x1.toFixed(0)} ${y1.toFixed(0)} ${(x2-x1).toFixed(0)} ${(y2-y1).toFixed(0)}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
 }
 
@@ -1113,7 +1112,7 @@ function doGen(){if(!canGen())return;let paid=0;Object.values(S.rent||{}).forEac
  S.coins+=paid;S.earned+=paid;S.tiers={};S.fac={};S.rent={};S.offers=[];RSV={};EV=null;S.gen=GEN()+1;
  refreshRooms();sel=null;save();if(typeof push==='function')push();closeModal();vb=fitVB();renderWorld();renderPanel();renderTop();checkAch();if(CLOUD&&USER)pushLB(true);
  toast(`🏗️ هدمت الفندق وبنيت الجيل ${S.gen+1}! نجومك صارت ${SNAME[S.gen]}${rs?` · بعت القطع النادرة والمرافق بـ ${fmt(rs)}`:''}${paid-rs?` · الضيوف دفعوا ${fmt(paid-rs)}`:''}`)}
-$('soonBtn').onclick=openSoon;$('zparty').onclick=openParty;$('zcine').onclick=startCine;$('islBtn').onclick=()=>openIsland();$('pstars').style.cursor='pointer';$('pstars').addEventListener('click',openGen);
+$('soonBtn').onclick=openSoon;$('zparty').onclick=openParty;$('islBtn').onclick=()=>openIsland();$('pstars').style.cursor='pointer';$('pstars').addEventListener('click',openGen);
 // ===== facilities district =====
 const FAC=[
  {id:'spa',n:'السبا والحمّام المغربي',b:3000,m:'acc',r:.06,req:{st:2},d:'جلسات مساج وحمّام مغربي للضيوف',ox:0,oy:0},
@@ -1335,20 +1334,6 @@ let RAIN=null;
 function tickRain(){const now=Date.now();if(RAIN){if(RAIN.ph==='rain'&&now>RAIN.until){RAIN={ph:'bow',until:now+45000};renderWorld()}else if(RAIN.ph==='bow'&&now>RAIN.until){RAIN=null;renderWorld()}return}if(Math.random()<1/1800){RAIN={ph:'rain',until:now+90000};renderWorld();toast('🌧️ مطر خفيف على الفندق')}}
 function rainSVG(){if(!RAIN)return '';if(RAIN.ph==='rain')return `<g style="pointer-events:none"><rect x="-3000" y="-2000" width="9000" height="6000" fill="#4d6070" opacity=".12"/><rect class="rainr" x="-3000" y="-2000" width="9000" height="6000" fill="url(#rainP)"/></g>`;
  const [X,Y]=P(10,-6,4),C=['#ff4d4d','#ff9a3d','#ffe04d','#4dd06a','#4da3ff','#7a5cff'];return `<g style="pointer-events:none" opacity=".5">${C.map((c,i)=>`<path d="M${X-620+i*9} ${Y+260}A${620-i*9} ${520-i*9} 0 0 1 ${X+620-i*9} ${Y+260}" stroke="${c}" stroke-width="9" fill="none"/>`).join('')}</g>`}
-// ===== cinematic tour =====
-const cineOpen=()=>GEN()>=5&&palaceStars()>=4.999;
-let CINE=null;
-function startCine(){if(!cineOpen()){toast('🎬 الجولة السينمائية تفتح لما يكون عندك ٥ نجوم ألماسية');return}if(CINE)return;
- const W=WX()[0],stops=[[null,'فندق الأحلام'],...SUITES().slice(0,6).map(id=>[id,RM[id].name]),['H','اللوبي والاستقبال'],['M','المجلس'],['D','المطعم'],['G','الحديقة والمسبح'],[null,'فندق الأحلام']];
- CINE={i:0,stops};view.classList.add('cine');let cap=document.getElementById('cinecap');if(!cap){cap=document.createElement('div');cap.id='cinecap';view.appendChild(cap)}
- const music=cineMusic();CINE.music=music;
- const step=()=>{if(!CINE)return;if(CINE.i>=stops.length){endCine();return}const [id,name]=stops[CINE.i++];cap.textContent=name;cap.classList.remove('show');void cap.offsetWidth;cap.classList.add('show');animVB(id?roomVB(id):fitVB(),2200);CINE.t=setTimeout(step,3600)};step();
- view.addEventListener('pointerdown',endCine,{once:true})}
-function endCine(){if(!CINE)return;clearTimeout(CINE.t);try{CINE.music&&CINE.music()}catch(e){}CINE=null;view.classList.remove('cine');const c=document.getElementById('cinecap');if(c)c.remove();animVB(fitVB(),600)}
-function cineMusic(){try{const A=new (window.AudioContext||window.webkitAudioContext)(),g=A.createGain();g.gain.value=.0001;g.connect(A.destination);g.gain.exponentialRampToValueAtTime(.08,A.currentTime+1.5);
- const chords=[[261.6,329.6,392],[220,277.2,329.6],[174.6,220,261.6],[196,246.9,293.7]];const osc=[];let t=A.currentTime;
- for(let k=0;k<12;k++){chords[k%4].forEach(f=>{const o=A.createOscillator(),e=A.createGain();o.type='sine';o.frequency.value=f;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.3,t+.6);e.gain.linearRampToValueAtTime(0,t+3.4);o.connect(e);e.connect(g);o.start(t);o.stop(t+3.5);osc.push(o)});const m=A.createOscillator(),me=A.createGain();m.type='triangle';m.frequency.value=chords[k%4][2]*2;me.gain.setValueAtTime(0,t+1);me.gain.linearRampToValueAtTime(.12,t+1.2);me.gain.linearRampToValueAtTime(0,t+2.4);m.connect(me);me.connect(g);m.start(t+1);m.stop(t+2.5);t+=3.6}
- return ()=>{g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+.5);setTimeout(()=>A.close(),700)}}catch(e){return ()=>{}}}
 // ===== private island =====
 const ISV=[{id:'v1',x:3,y:2},{id:'v2',x:7,y:1},{id:'v3',x:11,y:2},{id:'v4',x:14.5,y:4.5},{id:'v5',x:15,y:9},{id:'v6',x:13,y:13},{id:'v7',x:2.5,y:12.5},{id:'bar',x:8,y:13.5,bar:1}];
 const IT=id=>Math.min(4,+(S.tiers['Y_'+id])||0),ILV=['','كوخ خشبي','فيلا مائية','فيلا فاخرة','قصر مائي ملكي'];

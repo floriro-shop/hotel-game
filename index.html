@@ -168,6 +168,7 @@ svg .ap{animation:ap .7s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;t
 .seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;border:2px solid #e2cfa8;background:#fff;border-radius:10px;padding:7px;font:800 13px Cairo;cursor:pointer;color:var(--ink)}.seg button.on{background:#2f8f57;color:#fff;border-color:#2f8f57}
 .rstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.rstat div{background:#fff8ec;border:1px solid #ecdcc0;border-radius:12px;padding:6px;text-align:center;font:700 12px Cairo;color:#8a7350}.rstat b{display:block;font-size:16px;color:var(--ink)}
 .seen{display:flex!important;align-items:center;gap:5px;font:700 12px Cairo;color:#8a7350}.dot{width:9px;height:9px;border-radius:50%;background:#bbb;display:inline-block;flex:none}.dot.on{background:#2fbf63;box-shadow:0 0 0 3px #2fbf6333}
+.gbtn{margin-inline-start:6px;font:800 11px Cairo;padding:2px 8px;border-radius:999px;background:#efe4cf;color:#7a5a1a;white-space:nowrap}.gbtn.on{background:linear-gradient(#ffd86b,#f1b82a);color:#5b3f0a;animation:gp 1s ease-in-out infinite alternate}@keyframes gp{to{box-shadow:0 0 0 4px #f1c84a55}}
 .rlog{font:600 12px Cairo;padding:3px 0;border-bottom:1px dashed #ecdcc0}
 .nav button{position:relative;border:0;border-radius:14px;background:var(--card);box-shadow:0 3px 0 var(--line);min-height:54px;padding:4px 1px;font:800 11px Cairo;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .nav button svg{width:24px;height:24px}
@@ -249,7 +250,7 @@ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 {
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
-const fmt=n=>Math.round(n).toLocaleString('en-US');
+const fmt=n=>Math.abs(n)>=1e9?(n/1e9).toFixed(Math.abs(n)>=1e11?0:2).replace(/\.?0+$/,'')+' مليار':Math.round(n).toLocaleString('en-US');
 
 // ================= art primitives =================
 const S_=34,C_=0.866,X0=821,Y0=185,VW=1530,VH=1050;
@@ -462,7 +463,7 @@ KD.wall={names:['دهان سادة','دهان بإطار أبيض','ورق جد�
 
 // ================= palace layout =================
 const H=3.6;
-const ROOMS=[];
+let ROOMS=[];
 function suite(id,name,ox,oy,art){const r={id,name,type:'suite',b:[ox<14?ox:ox,oy,ox+(id==='C'?7:6),oy+7],slots:[]};const o0=id==='C'?ox+.6:ox;
  r.slots.push({id:id+'_floor',kind:'floor',base:300,b:r.b,seed:id.charCodeAt(0)});
  r.slots.push({id:id+'_wall',kind:'wall',base:250,room:id});
@@ -499,6 +500,9 @@ ROOMS.push({id:'D',name:'المطعم',type:'dining',b:[7,7,13,14],slots:[
  {id:'D_decor',kind:'decor',base:150,pts:[{x:7.5,y:13.4},{x:12.5,y:13.4}]},
  {id:'D_chand',kind:'chand',base:300,c:{x:10.2,y:10.4}}]});
 ROOMS.push(suite('C','جناح 103',13,7,false));
+const WIDS=[['E','F'],['I','J'],['K','L'],['N','O'],['Q','R']];
+const WING=WIDS.flatMap((p,i)=>p.map((id,j)=>({id,name:'جناح '+(104+i*2+j),ox:-6*(i+1),oy:7*j,g:i+1})));
+WING.forEach(w=>{const r=suite(w.id,w.name,w.ox,w.oy,w.oy===0);r.gen=w.g;ROOMS.push(r)});
 ROOMS.push({id:'G',name:'الحديقة والمسبح',type:'garden',b:[-1,14.4,22,25.8],slots:[
  {id:'G_pool',kind:'pool',base:1000},
  {id:'G_lounge',kind:'loungers',base:300},
@@ -507,6 +511,31 @@ ROOMS.push({id:'G',name:'الحديقة والمسبح',type:'garden',b:[-1,14.4
  {id:'G_palms',kind:'palms',base:400,pts:[[-.5,15.2],[-.5,20.4],[-.5,25.1],[12.3,15.6],[12.3,19.6],[21.4,15.1],[21.4,19.8],[7.9,25.1]]}]});
 const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
 const SL={};ROOMS.forEach(r=>r.slots.forEach(s=>{s.roomId=r.id;SL[s.id]=s}));
+const ALLROOMS=ROOMS.slice(),GMAX=5;
+const GM=()=>25**GEN();
+const genCost=()=>5e6*GM();
+const GEN=()=>Math.min(GMAX,(S&&S.gen)||0);
+function refreshRooms(){ROOMS=ALLROOMS.filter(r=>!r.gen||r.gen<=GEN())}
+const act=id=>ROOMS.some(r=>r.id===id);
+const SUITES=()=>ROOMS.filter(r=>r.type==='suite').map(r=>r.id);
+const WCOLS=()=>WIDS.filter(p=>act(p[0]));
+const WX=()=>{const W=-6*WCOLS().length;return [W,W]};
+function tallW(){const cols=WCOLS(),[W]=WX(),L=[];
+ cols.forEach((p,i)=>{const x=-6*(i+1);L.push({x:x-.3,y:-.3,w:6.3,d:.3,o:p[0],pl:{k:'y',c:.004},u:[x,x+6],cr:-.15,ext:i===cols.length-1?.3:0})});
+ L.push({x:-.3,y:-.3,w:6.3,d:.3,o:'A',pl:{k:'y',c:.004},u:[0,6],cr:-.15,ext:W<0?0:.3},{x:6,y:-.3,w:8,d:.3,o:'H',pl:{k:'y',c:.004},u:[6,14],cr:-.15,ext:0},{x:14,y:-.3,w:6.3,d:.3,o:'B',pl:{k:'y',c:.004},u:[14,20],cr:-.15,ext:0});
+ const last=cols[cols.length-1];
+ L.push({x:W-.3,y:0,w:.3,d:7,o:last?last[0]:'A',pl:{k:'x',c:W+.004},u:[0,7],cr:W-.15,ext:0});
+ L.push({x:W-.3,y:7,w:.3,d:7.3,o:last?last[1]:'M',pl:{k:'x',c:W+.004},u:[7,14],cr:W-.15,ext:0});
+ return L}
+function lowAll(){const o=Object.assign({},LOW);
+ WCOLS().forEach(([r0,r1],i)=>{const x=-6*(i+1);
+  o[r0]=[[x+5.9,0,.2,5,r0],[x+5.9,6.2,.2,.8,r0],[x,6.9,2.4,.2,r0],[x+3.6,6.9,2.4,.2,r0]];
+  o[r1]=[[x+5.9,7.1,.2,4.9,r1],[x+5.9,13,.2,1,r1],[x,14,6,.25,r1]]});
+ return o}
+function winsAll(){const [W]=WX(),o={},add=(k,w)=>(o[k]=o[k]||[]).push(w);const ow=tallW();
+ Object.entries(WINS).forEach(([k,ws])=>ws.forEach(w=>{if(w.pl.k==='x'){const row=w.u[0]<7?0:1,own=ow.find(x=>x.pl.k==='x'&&x.u[0]===(row?7:0)).o;add(own,{...w,pl:{k:'x',c:W+.01}})}else add(k,w)}));
+ WCOLS().forEach(([r0],i)=>{const x=-6*(i+1);add(r0,{pl:{k:'y',c:.01},u:[x+.6,x+1.6]})});
+ return o}
 const SLOTNAME={floor:'الأرضية',wall:'الجدران',bed:'السرير',wardrobe:'الدولاب',sofa:'الكنبة',lamp:'الإضاءة',rug:'السجادة',decor:'الزينة',art:'اللوحة',majlis:'الجلسة',mtable:'طاولة القهوة',chand:'الثريا',dtable:'طاولة الطعام',chairs:'الكراسي',buffet:'البوفيه',fountain:'النافورة',hplants:'النباتات',pool:'المسبح',parking:'موقف السيارات',loungers:'كراسي المسبح',palms:'النخيل',glights:'إنارة الحديقة'};
 // wall segments: [x,y,w,d,h,owner, plane info for tall]
 const TALL=[{x:-.3,y:-.3,w:6.3,d:.3,o:'A',pl:{k:'y',c:.004},u:[0,6]},{x:6,y:-.3,w:8,d:.3,o:'H',pl:{k:'y',c:.004},u:[6,14]},{x:14,y:-.3,w:6.3,d:.3,o:'B',pl:{k:'y',c:.004},u:[14,20]},{x:-.3,y:0,w:.3,d:7,o:'A',pl:{k:'x',c:.004},u:[0,7]},{x:-.3,y:7,w:.3,d:7.3,o:'M',pl:{k:'x',c:.004},u:[7,14]}];
@@ -514,13 +543,13 @@ const WINS={A:[{pl:{k:'x',c:.01},u:[2.4,3.6]},{pl:{k:'y',c:.01},u:[4.8,5.8]}],H:
 const LOW={a:[[5.9,0,.2,5,'A'],[5.9,6.2,.2,.8,'A']],b:[[13.9,0,.2,5,'B'],[13.9,6.2,.2,.8,'B']],c:[[0,6.9,6,.2,'M'],[7,6.9,1.4,.2,'D'],[11.6,6.9,1.4,.2,'D'],[13,6.9,1.2,.2,'C'],[15,6.9,5,.2,'C']],d:[[6.9,7.1,.2,4.9,'D'],[6.9,13,.2,1,'D']],e:[[12.9,7.1,.2,2,'C'],[12.9,10.2,.2,3.8,'C']],f:[[0,14,7,.25,'M'],[7,14,2,.25,'D'],[11,14,2,.25,'D'],[13,14,7.25,.25,'C'],[20,0,.25,7,'B'],[20,7,.25,7,'C']]};
 function winDraw(w,big){const pl=w.pl,[u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?3.3:2.95;let s=arch(pl,u1-.12,u2+.12,v1-.12,v2+.1,'#f6efe2','stroke="#cbbd9f" stroke-width="1"')+arch(pl,u1,u2,v1,v2,NIGHT?'url(#skyN)':'url(#sky)')+arch(pl,u1,u2,v1,v1+(v2-v1)*.25,'#000','opacity=".08"');const r=(u2-u1)/2;for(let u=u1+.2;u<u2-.05;u+=.2)s+=ln([P3(pl,u,v1),P3(pl,u,v2-r+Math.sqrt(Math.max(0,r*r-(u-(u1+r))**2))*.98)],'#8a6a3a',1.2);for(let v=v1+.25;v<v2-r;v+=.25)s+=ln([P3(pl,u1,v),P3(pl,u2,v)],'#8a6a3a',1.2);s+=pr(pl,u1-.2,u2+.2,v1-.2,v1-.1,'#e8dcc4');return s}
 function drawWalls(roomId,t,previewOnly){let s='';
- TALL.filter(w=>w.o===roomId).forEach(w=>{s+=bx(w.x,w.y,0,w.w,w.d,H,WALLC[t],{t:t===4?GC:'#f3ead9',l:shade(WALLC[t],.75),r:shade(WALLC[t],.85)})+wallDecor(w.pl,w.u[0],w.u[1],t,H);(WINS[roomId]||[]).filter(n=>n.pl.k===w.pl.k).forEach(n=>s+=winDraw(n))});
- Object.values(LOW).flat().filter(w=>w[4]===roomId).forEach(([x,y,w,d])=>{s+=bx(x,y,0,w,d,.75,WALLC[t]);if(t===4)s+=bx(x-.02,y-.02,.75,w+.04,d+.04,.05,G)});
+ tallW().filter(w=>w.o===roomId).forEach(w=>{s+=bx(w.x,w.y,0,w.w,w.d,H,WALLC[t],{t:t===4?GC:'#f3ead9',l:shade(WALLC[t],.75),r:shade(WALLC[t],.85)})+wallDecor(w.pl,w.u[0],w.u[1],t,H);(winsAll()[roomId]||[]).filter(n=>n.pl.k===w.pl.k).forEach(n=>s+=winDraw(n))});
+ Object.values(lowAll()).flat().filter(w=>w[4]===roomId).forEach(([x,y,w,d])=>{s+=bx(x,y,0,w,d,.75,WALLC[t]);if(t===4)s+=bx(x-.02,y-.02,.75,w+.04,d+.04,.05,G)});
  return s}
 function prevPts(sl){
  const k=sl.kind;
  if(k==='floor'){const [x1,y1,x2,y2]=sl.b;return [[x1,y1,0],[x2,y1,0],[x1,y2,0],[x2,y2,0]]}
- if(k==='wall'){const pts=[];TALL.filter(w=>w.o===sl.room).forEach(w=>[[w.x,w.y],[w.x+w.w,w.y+w.d]].forEach(([x,y])=>{pts.push([x,y,0],[x,y,H])}));Object.values(LOW).flat().filter(w=>w[4]===sl.room).forEach(([x,y,w,d])=>{pts.push([x,y,0],[x+w,y+d,.8])});return pts}
+ if(k==='wall'){const pts=[];tallW().filter(w=>w.o===sl.room).forEach(w=>[[w.x,w.y],[w.x+w.w,w.y+w.d]].forEach(([x,y])=>{pts.push([x,y,0],[x,y,H])}));Object.values(lowAll()).flat().filter(w=>w[4]===sl.room).forEach(([x,y,w,d])=>{pts.push([x,y,0],[x+w,y+d,.8])});return pts}
  if(k==='art'){const [u1,u2,v1,v2]=sl.r;return [P3(sl.pl,u1-.2,v1-.3),P3(sl.pl,u2+.2,v2+.2)]}
  if(k==='chand'||k==='fountain'){const r=k==='fountain'?1.8:1.3;return (sl.cs||[sl.c]).flatMap(({x,y})=>[[x-r,y-r,0],[x+r,y+r,0],[x,y,k==='chand'?3.6:3]])}
  if(k==='lamp'){const {x,y}=sl.o,c=sl.c;return [[x-.5,y-.5,0],[x+.5,y+.5,0],[x,y,2],[c.x-1,c.y-1,2],[c.x+1,c.y+1,3.6]]}
@@ -557,16 +586,16 @@ let USER=null,STARTED=false,pushT=null,dirty=false;
 if(!CLOUD){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(DEF(),d)}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY+(USER?'_'+USER.id:''),JSON.stringify(S))}catch(e){}if(CLOUD&&USER){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,2500)}};
 async function push(){if(!CLOUD||!USER||!dirty)return;dirty=false;setCloud('saving');const {error}=await sb.from('saves').upsert({user_id:USER.id,username:USER.name,data:S,updated_at:new Date().toISOString()});setCloud(error?'err':'ok');if(error)dirty=true;else pushLB()}
-let lbT=0;async function pushLB(force){if(!CLOUD||!USER)return;if(!force&&Date.now()-lbT<20000)return;lbT=Date.now();const row={user_id:USER.id,username:USER.name,stars:+palaceStars().toFixed(2),lux:Math.round(ROOMS.reduce((a,r)=>a+roomLux(r),0)),earned:Math.round(S.earned),updated_at:new Date().toISOString()};try{if(LB_SNAP){const {error}=await sb.from('leaderboard').upsert({...row,snap:{tiers:S.tiers,decor:S.decor,staff:S.staff,rent:S.rent,title:S.title}});if(error&&/snap/i.test(error.message||'')){LB_SNAP=false;await sb.from('leaderboard').upsert(row)}}else await sb.from('leaderboard').upsert(row)}catch(e){}}
+let lbT=0;async function pushLB(force){if(!CLOUD||!USER)return;if(!force&&Date.now()-lbT<20000)return;lbT=Date.now();const row={user_id:USER.id,username:USER.name,stars:+palaceStars().toFixed(2),lux:Math.round(ROOMS.reduce((a,r)=>a+roomLux(r),0)),earned:Math.round(S.earned),updated_at:new Date().toISOString()};try{if(LB_SNAP){const {error}=await sb.from('leaderboard').upsert({...row,snap:{tiers:S.tiers,decor:S.decor,staff:S.staff,rent:S.rent,title:S.title,gen:GEN()}});if(error&&/snap/i.test(error.message||'')){LB_SNAP=false;await sb.from('leaderboard').upsert(row)}}else await sb.from('leaderboard').upsert(row)}catch(e){}}
 function setCloud(s){const e=document.getElementById('cloud');if(!e)return;e.textContent={saving:'☁ يحفظ…',ok:'☁ محفوظ',err:'☁ تعذّر الحفظ'}[s];e.className='cloud '+s}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
 window.addEventListener('pagehide',push);
 const tierOf=id=>S.tiers[id]??(SL[id]&&SL[id].start!=null?SL[id].start:1);
-const price=(sl,t)=>sl.base*MUL[t];
+const price=(sl,t)=>sl.base*MUL[t]*GM();
 const sellVal=(sl,t)=>Math.round(price(sl,t)*.5);
 const lux=sl=>price(sl,tierOf(sl.id))/10;
 const roomLux=r=>r.slots.reduce((a,s)=>a+lux(s),0);
-const roomLux1=r=>r.slots.reduce((a,s)=>a+(s.start===0?0:s.base/10),0);
+const roomLux1=r=>r.slots.reduce((a,s)=>a+(s.start===0?0:s.base*GM()/10),0);
 const COMMON=['H','M','D','G'];
 function mult(){const a=COMMON.reduce((s,id)=>s+roomLux(RM[id]),0),b=COMMON.reduce((s,id)=>s+roomLux1(RM[id]),0);return Math.max(.6,Math.sqrt(a/b))}
 function palaceStars(){const a=ROOMS.reduce((s,r)=>s+roomLux(r),0),b=ROOMS.reduce((s,r)=>s+roomLux1(r),0);return Math.max(.5,Math.min(5,1+4*Math.log(Math.max(1,a/b))/Math.log(25)))}
@@ -575,19 +604,20 @@ const DURS=[{m:1,k:1,n:'دقيقة'},{m:10,k:8,n:'10 دقائق'},{m:60,k:40,n:'
 const GUESTS=['عائلة الشمري','أبو فهد وأهله','سائح من الكويت','عائلة القحطاني','رجل أعمال من دبي','عرسان في شهر العسل','عائلة الدوسري','وفد من البحرين','أبو سعود','ضيوف من عُمان','سياح من مصر','لاعب كرة مشهور','وفد مؤتمر','عائلة من الرياض'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const yday=()=>{const d=new Date(Date.now()-864e5);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const dailyAmt=n=>300*n;
+const dailyAmt=n=>300*n*GM();
 function dailyReady(){return S.daily.last!==today()}
 
 // ================= icons =================
 const COIN='<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="17" fill="#b8861f"/><circle cx="20" cy="19" r="17" fill="#f1c84a"/><circle cx="20" cy="19" r="12" fill="none" stroke="#d6a21f" stroke-width="2.5"/><path d="M14 19h12M20 13v12" stroke="#b07d0c" stroke-width="3" stroke-linecap="round"/></svg>';
-const STAR=on=>`<svg viewBox="0 0 40 40"><path d="M20 3l5.2 10.6 11.7 1.7-8.5 8.3 2 11.6L20 29.7 9.6 35.2l2-11.6L3.1 15.3l11.7-1.7z" fill="${on?'#f2b928':'#d9ccb8'}" stroke="${on?'#b88309':'#bfae95'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
-const HALF='<svg viewBox="0 0 40 40"><defs><linearGradient id="hs" x1="1" x2="0"><stop offset=".5" stop-color="#f2b928"/><stop offset=".5" stop-color="#d9ccb8"/></linearGradient></defs><path d="M20 3l5.2 10.6 11.7 1.7-8.5 8.3 2 11.6L20 29.7 9.6 35.2l2-11.6L3.1 15.3l11.7-1.7z" fill="url(#hs)" stroke="#b88309" stroke-width="2" stroke-linejoin="round"/></svg>';
+const SCOL=[['#f2b928','#b88309'],['#3fa9f5','#1d6fb0'],['#a259ff','#6b2fc0'],['#ff4d6d','#b01f3c'],['#20c997','#127a5c'],['#c9f3ff','#4aa3c9']],SNAME=['ذهبية','زرقاء','بنفسجية','ياقوتية','زمردية','ألماسية'];
+const STAR=(on,g=0)=>`<svg viewBox="0 0 40 40"><path d="M20 3l5.2 10.6 11.7 1.7-8.5 8.3 2 11.6L20 29.7 9.6 35.2l2-11.6L3.1 15.3l11.7-1.7z" fill="${on?SCOL[g][0]:'#d9ccb8'}" stroke="${on?SCOL[g][1]:'#bfae95'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const HALF=(g=0)=>`<svg viewBox="0 0 40 40"><defs><linearGradient id="hs${g}" x1="1" x2="0"><stop offset=".5" stop-color="${SCOL[g][0]}"/><stop offset=".5" stop-color="#d9ccb8"/></linearGradient></defs><path d="M20 3l5.2 10.6 11.7 1.7-8.5 8.3 2 11.6L20 29.7 9.6 35.2l2-11.6L3.1 15.3l11.7-1.7z" fill="url(#hs${g})" stroke="${SCOL[g][1]}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const GIFT='<svg viewBox="0 0 40 40"><rect x="5" y="16" width="30" height="20" rx="3" fill="#e0484f"/><rect x="3" y="11" width="34" height="8" rx="2" fill="#f0606a"/><rect x="17" y="11" width="6" height="25" fill="#f2c84a"/><path d="M20 11c-4-8-12-6-9-1 2 2 9 1 9 1zm0 0c4-8 12-6 9-1-2 2-9 1-9 1z" fill="#f2c84a"/></svg>';
 const SPARK='<svg viewBox="0 0 30 30"><path d="M15 0l3.5 11.5L30 15l-11.5 3.5L15 30l-3.5-11.5L0 15l11.5-3.5z" fill="#fff6b8"/></svg>';
 const KEYI='<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 12h9M19 12v4M22 12v3" stroke="currentColor" stroke-width="2.5"/></svg>';
 const DIA='<svg viewBox="0 0 40 40"><path d="M8 14l6-8h12l6 8-12 20z" fill="#7fd3f0" stroke="#2b8fb8" stroke-width="2" stroke-linejoin="round"/><path d="M8 14h24M14 6l6 28 6-28" stroke="#2b8fb8" stroke-width="1.5" fill="none"/></svg>';
 const tierStars=t=>`<span class="tier">${[1,2,3,4].map(i=>STAR(i<=t)).join('')}${t===5?DIA:''}</span>`;
-function starsHTML(v){let s='';for(let i=1;i<=5;i++)s+=v>=i?STAR(1):v>=i-.5?HALF:STAR(0);return s}
+function starsHTML(v,g=GEN()){g=Math.max(0,Math.min(5,+g||0));let s='';for(let i=1;i<=5;i++)s+=v>=i?STAR(1,g):v>=i-.5?HALF(g):STAR(0);return s}
 
 // ================= world render =================
 function slotG(sl,inner){return `<g data-slot="${sl.id}">${inner}</g>`}
@@ -604,11 +634,12 @@ function badge(rid){const r=RM[rid],rt=S.rent[rid];const [X,Y]=P((r.b[0]+r.b[2])
 function clock(ms){const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
 function columns(front){return (front?[[7,6.1],[13,6.1]]:[[7,.9],[13,.9]]).map(([x,y])=>bx(x-.36,y-.36,0,.72,.72,.25,'#e9e3d7')+cyl(x,y,.25,.26,2.95,'#f3efe7',{side:'#ddd6c8'})+bx(x-.36,y-.36,3.2,.72,.72,.22,'#e9e3d7')+bx(x-.4,y-.4,3.42,.8,.8,.1,G)).join('')}
 function crenels(pl,u1,u2,col){let s='';for(let a=u1+.05;a<u2-.4;a+=.55)s+=pp(pl,[[a,H],[a+.45,H],[a+.45,H+.1],[a+.37,H+.1],[a+.37,H+.2],[a+.29,H+.2],[a+.29,H+.3],[a+.16,H+.3],[a+.16,H+.2],[a+.08,H+.2],[a+.08,H+.1],[a,H+.1]],col,`stroke="${shade(col,.8)}" stroke-width=".8"`);return s}
-function tower(x,y,s0=1.2,h=5.4){let s=bx(x,y,0,s0,s0,h,'#eadcc0');const plR={k:'x',c:x+s0+.005},plF={k:'y',c:y+s0+.005};
+function tower(x,y,s0=1.2,h0=5.4){const g=GEN(),h=h0+.45*g;let s=bx(x,y,0,s0,s0,h,g>=3?'#f3eee4':'#eadcc0');if(g>=1)s+=bx(x-.02,y-.02,h*.55,s0+.04,s0+.04,.12,GC,{nf:1});const plR={k:'x',c:x+s0+.005},plF={k:'y',c:y+s0+.005};
  [plR,plF].forEach(pl=>{const u0=pl.k==='x'?y:x;s+=arch(pl,u0+s0*.35,u0+s0*.65,3.6,4.6,NIGHT?'#ffd77a':'#3b2e22')+arch(pl,u0+s0*.38,u0+s0*.62,1.6,2.4,NIGHT?'#ffd77a':'#3b2e22')+pr(pl,u0,u0+s0,h-.35,h-.25,'#d8c7a5')});
- s+=bx(x-.1,y-.1,h,s0+.2,s0+.2,.12,'#e2d2b2');for(let i=0;i<3;i++)for(const [dx,dy] of [[i*.5,0],[0,i*.5],[i*.5,s0+.02],[s0+.02,i*.5]])s+=bx(x-.1+dx,y-.1+dy,h+.12,.22,.22,.22,'#eadcc0',{nf:1});
+ s+=bx(x-.1,y-.1,h,s0+.2,s0+.2,.12,g>=4?GC:'#e2d2b2');if(g>=2){const cx=x+s0/2,cy=y+s0/2,[X,Y]=P(cx,cy,h+.12),rx=s0*.72*S_;s+=`<path d="M${(X-rx).toFixed(1)} ${Y.toFixed(1)}A${rx.toFixed(1)} ${(rx*1.15).toFixed(1)} 0 0 1 ${(X+rx).toFixed(1)} ${Y.toFixed(1)}Z" fill="${g>=4?'#f1c84a':'#e9d9b5'}" stroke="#b88309" stroke-width="1"/>`;if(g>=3)s+=`<path d="M${X} ${(Y-rx*1.15).toFixed(1)}v-30" stroke="#6b5a3a" stroke-width="2"/><path d="M${X} ${(Y-rx*1.15-30).toFixed(1)}h18l-5 6 5 6h-18z" fill="${SCOL[g][0]}"/>`}else for(let i=0;i<3;i++)for(const [dx,dy] of [[i*.5,0],[0,i*.5],[i*.5,s0+.02],[s0+.02,i*.5]])s+=bx(x-.1+dx,y-.1+dy,h+.12,.22,.22,.22,'#eadcc0',{nf:1});
  return s}
 function worldSVG(){
+ refreshRooms();const [W0,W1]=WX(),WM=Math.min(W0,W1),g=GEN();
  let s='';LIGHTS=NIGHT?[]:null;
  const GD=.3*S_;
  // sky dressing
@@ -616,35 +647,39 @@ function worldSVG(){
  else s+=`<circle cx="1230" cy="70" r="34" fill="#fff8dc"/><circle cx="1245" cy="62" r="30" fill="#1a2550" opacity=".95"/>`;
  // ground (lowered)
  GOFF=GD;
- s+=`<g transform="translate(0 ${GD})">`+bx(-1.2,-1.2,-.6,23.4,27.3,.6,'#6fae5a',{t:'#7cbc63',l:'#7a5c3a',r:'#94724a',nf:1})+flat(-1.2,-1.2,22.2,26.1,.001,'url(#grass)');
+ s+=`<g transform="translate(0 ${GD})">`+(WM<0?bx(WM-1.2,-1.2,-.6,-WM,15.8,.6,'#6fae5a',{t:'#7cbc63',l:'#7a5c3a',r:'#94724a',nf:1}):'')+bx(-1.2,-1.2,-.6,23.4,27.3,.6,'#6fae5a',{t:'#7cbc63',l:'#7a5c3a',r:'#94724a',nf:1})+flat(-1.2,-1.2,22.2,26.1,.001,'url(#grass)');
  for(let i=0;i<110;i++){const R=rng(i*31+5);const x=-1+R()*22.5,y=14.5+R()*11;if(x>.4&&x<8.8&&y<24.6)continue;if(x>8.6&&x<12.7)continue;if(x>12.4&&y>20.8)continue;if(x>14.8&&x<18.3&&y>16.2&&y<18)continue;s+=dot(x,y,0,2.2,R()<.3?'#f2d24a':R()<.5?'#e86f8f':'#5f9e4c')}
  s+=flat(8.9,14.4,11.1,25.6,.002,'#e8dcc2');for(let y=14.6;y<25.6;y+=.55)s+=ln([[8.9,y,.003],[11.1,y,.003]],'#cdb98f',1.2);s+=ln([[10,14.4,.003],[10,25.6,.003]],'#cdb98f',1)+flat(8.75,14.4,8.9,25.6,.003,'#cdb98f')+flat(11.1,14.4,11.25,25.6,.003,'#cdb98f');s+=flat(11.25,23.3,12.7,24.9,.002,'#5a5d62')+ln([[11.25,24.1,.003],[12.7,24.1,.003]],'#f4f4f4',1.5,'stroke-dasharray="6 6"');[[1.2,24.9],[4.4,25.0],[16,15.3],[19.2,18],[13.5,18.6]].forEach(([x,y],i)=>s+=bush(x,y,.7,i%2?['#d9576a','#e86f8f','#f29bb0']:['#4b9550','#5aa35f','#6cb56f']));
  s+=bx(-1.1,14.6,0,.25,11.25,.9,'#eadcc0');
  s+=`</g>`;GOFF=0;
  // plinth
- s+=bx(-.6,-.6,-.3,21.2,15.05,.3,'#e7dbc3',{nf:1,l:'url(#stoneP)',r:'url(#stoneP)'})+flat(-.6,-.6,20.6,14.45,0,'#e6dac2');
+ const PC=g>=3?'#f3eee4':'#e7dbc3',PT=g>=3?'#f1ebe0':'#e6dac2';
+ if(W0<0)s+=bx(W0-.6,-.6,-.3,-W0,15.05,.3,PC,{nf:1,l:'url(#stoneP)',r:'url(#stoneP)'})+flat(W0-.6,-.6,-.6,14.45,0,PT);
+ s+=bx(-.6,-.6,-.3,21.2,15.05,.3,PC,{nf:1,l:'url(#stoneP)',r:'url(#stoneP)'})+flat(-.6,-.6,20.6,14.45,0,PT);
  // towers behind
- s+=tower(-1.5,-1.5)+tower(20.2,-1.5)+tower(-1.5,13.3);
+ s+=tower(W0-1.5,-1.5)+tower(20.2,-1.5)+tower(W1-1.5,13.3);
  // floors
  ROOMS.filter(r=>r.type!=='garden').forEach(r=>{s+=`<g data-room="${r.id}">${drawSlot(r.id+'_floor')}</g>`});
  // ambient occlusion along walls
- s+=flat(0,0,20,.55,.003,'#2a1a0a','opacity=".3" ')+flat(0,0,.55,14,.003,'#2a1a0a','opacity=".3" ');
- Object.values(LOW).flat().forEach(([x,y,w,d])=>s+=flat(x-.18,y-.18,x+w+.18,y+d+.18,.003,'#2a1a0a','opacity=".16" '));
+ s+=flat(W0,0,20,.55,.003,'#2a1a0a','opacity=".3" ')+flat(W0,0,W0+.55,7,.003,'#2a1a0a','opacity=".3" ')+flat(W1,7,W1+.55,14,.003,'#2a1a0a','opacity=".3" ');
+ Object.values(lowAll()).flat().forEach(([x,y,w,d])=>s+=flat(x-.18,y-.18,x+w+.18,y+d+.18,.003,'#2a1a0a','opacity=".16" '));
  // sunlight patches from windows
- if(!NIGHT)Object.entries(WINS).forEach(([rid,ws])=>ws.forEach(w=>{const [u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?2.9:2.6;const m=w.pl.k==='y'?(u,v)=>[u+v*.35,v*.75]:(u,v)=>[v*.75,u+v*.35];
+ const WA=winsAll();
+ if(!NIGHT)Object.entries(WA).forEach(([rid,ws])=>ws.forEach(w=>{const [u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?2.9:2.6,c0=w.pl.c-.01;const m=w.pl.k==='y'?(u,v)=>[u+v*.35,c0+v*.75]:(u,v)=>[c0+v*.75,u+v*.35];
   const q=[m(u1,v1),m(u2,v1),m(u2,v2),m(u1,v2)];s+=poly(q.map(p=>[...p,.005]),'#fff3cf','opacity=".55" ');
   const mid=(u1+u2)/2;s+=poly([m(mid,v1),m(mid,v2)].concat([m(mid+.02,v2),m(mid+.02,v1)]).map(p=>[...p,.006]),'#c9a56a','opacity=".35"')}));
  if(sel&&sel!=='G'){const b=RM[sel].b;s+=flat(b[0]+.1,b[1]+.1,b[2]-.1,b[3]-.1,.02,'none','stroke="#ffd84a" stroke-width="4" stroke-dasharray="14 9" class="selr"')}
  // tall walls with decor
- ['A','H','B','M'].forEach(id=>{s+=`<g data-room="${id}">${slotG(SL[id+'_wall'],TALL.filter(w=>w.o===id).map(w=>{const t=tierOf(id+'_wall');return bx(w.x,w.y,0,w.w,w.d,H,WALLC[t],{t:t===4?GC:'#f3ead9',l:shade(WALLC[t],.75),r:shade(WALLC[t],.85),nf:1})+wallDecor(w.pl,w.u[0],w.u[1],t,H)+pr(w.pl,w.u[0],w.u[1],0,H,'url(#wsh)')+(WINS[id]||[]).filter(n=>n.pl.k===w.pl.k).map(n=>winDraw(n)).join('')+crenels({k:w.pl.k,c:-.15},w.u[0]-(w.pl.k==='y'&&w.u[0]===0?.3:0),w.u[1],t===4?'#e9d39a':'#efe2c8')}).join(''))}${SL[id+'_art']?drawSlot(id+'_art'):''}${id==='H'?hotelSign():''}</g>`});
+ const TW=tallW();[...new Set(TW.map(w=>w.o))].forEach(id=>{s+=`<g data-room="${id}">${slotG(SL[id+'_wall'],TW.filter(w=>w.o===id).map(w=>{const t=tierOf(id+'_wall');return bx(w.x,w.y,0,w.w,w.d,H,WALLC[t],{t:t===4?GC:'#f3ead9',l:shade(WALLC[t],.75),r:shade(WALLC[t],.85),nf:1})+wallDecor(w.pl,w.u[0],w.u[1],t,H)+pr(w.pl,w.u[0],w.u[1],0,H,'url(#wsh)')+(WA[id]||[]).filter(n=>n.pl.k===w.pl.k).map(n=>winDraw(n)).join('')+crenels({k:w.pl.k,c:w.cr},w.u[0]-w.ext,w.u[1],t===4||g>=4?'#e9d39a':'#efe2c8')}).join(''))}${SL[id+'_art']?drawSlot(id+'_art'):''}${id==='H'?hotelSign():''}</g>`});
  // god rays
- if(!NIGHT)Object.entries(WINS).forEach(([rid,ws])=>ws.forEach(w=>{const [u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?2.9:2.6;const m=w.pl.k==='y'?(u,v)=>[u+v*.35,v*.75]:(u,v)=>[v*.75,u+v*.35];const W3=(u,v)=>P3({k:w.pl.k,c:.02},u,v);
+ if(!NIGHT)Object.entries(WA).forEach(([rid,ws])=>ws.forEach(w=>{const [u1,u2]=w.u,v1=w.tall?.5:1.15,v2=w.tall?2.9:2.6,c0=w.pl.c-.01;const m=w.pl.k==='y'?(u,v)=>[u+v*.35,c0+v*.75]:(u,v)=>[c0+v*.75,u+v*.35];const W3=(u,v)=>P3({k:w.pl.k,c:c0+.02},u,v);
   s+=poly([W3(u1,v2),W3(u2,v2),[...m(u2,v2),0],[...m(u1,v2),0]],'url(#ray)',' opacity=".8"')}));
- const low=(k)=>LOW[k].map(([x,y,w,d,o])=>{const t=tierOf(o+'_wall');return slotG(SL[o+'_wall'],bx(x,y,0,w,d,.75,WALLC[t])+(t===4?bx(x-.02,y-.02,.75,w+.04,d+.04,.05,G):bx(x-.02,y-.02,.75,w+.04,d+.04,.04,'#f6efe2',{nf:1})))}).join('');
+ const LA=lowAll(),low=(k)=>(LA[k]||[]).map(([x,y,w,d,o])=>{const t=tierOf(o+'_wall');return slotG(SL[o+'_wall'],bx(x,y,0,w,d,.75,WALLC[t])+(t===4?bx(x-.02,y-.02,.75,w+.04,d+.04,.05,G):bx(x-.02,y-.02,.75,w+.04,d+.04,.04,'#f6efe2',{nf:1})))}).join('');
  const suiteItems=id=>`<g data-room="${id}">${['rug','wardrobe','bed'].map(k=>drawSlot(id+'_'+k)).join('')}${guest(id)}${['lamp','sofa','decor'].map(k=>drawSlot(id+'_'+k)).join('')}</g>`;
- s+=suiteItems('A')+low('a');
+ s+=WCOLS().slice().reverse().map(p=>suiteItems(p[0])+low(p[0])).join('')+suiteItems('A')+low('a');
  s+=`<g data-room="H">${columns(0)}${drawSlot('H_plants',0)}${drawSlot('H_fountain')}${drawSlot('H_chand')}${reception()}${animL(walker([[7.8,6.35],[12.2,6.35],[12.2,5.9],[7.8,5.9]],personK(7.8,6.35,'bell'),16,.2))}${staffOn('clean')?animL(walker([[6.8,1.9],[6.8,4.8],[7.6,4.8],[7.6,1.9]],personK(6.8,1.9,'clean'),12,.5)):''}${staffOn('mgr')?personK(11.4,5.6,'mgr'):''}${columns(1)}${drawSlot('H_plants',1)}</g>`+low('b');
  s+=suiteItems('B')+low('c');
+ s+=WCOLS().slice().reverse().map(p=>suiteItems(p[1])+low(p[1])).join('');
  s+=`<g data-room="M">${drawSlot('M_rug')}${drawSlot('M_seat')}${drawSlot('M_table')}${drawSlot('M_decor')}${drawSlot('M_chand')}</g>`+low('d');
  s+=`<g data-room="D">${drawSlot('D_buffet')}${drawSlot('D_chairs',0)}${drawSlot('D_table')}${drawSlot('D_chairs',1)}${drawSlot('D_decor')}${animL(walker([[7.55,8.75],[12.85,8.75],[12.85,12.45],[7.55,12.45]],personK(7.55,8.75,'waiter'),14,.3))}${staffOn('chef')?animL(walker([[8.8,8.1],[11.4,8.1]],personK(8.8,8.1,'chef'),10,.6)):''}${drawSlot('D_chand')}</g>`+low('e');
  s+=suiteItems('C')+low('f');
@@ -654,21 +689,21 @@ function worldSVG(){
  GOFF=GD;
  s+=`<g data-room="G" transform="translate(0 ${GD})">${drawSlot('G_pool')}${drawSlot('G_lounge')}${drawSlot('G_park')}${drawSlot('G_lights')}${seasonDecor('garden')}${tourists()}${animL(walker([[13.2,17.2],[14.4,17.2],[14.4,19.2],[13.2,19.2]],personK(13.2,17.2,'gard'),8,.1))}${staffOn('guide')?animL(walker([[10.5,16.5],[10.5,22.5]],personK(10.5,16.5,'guide'),12,.4)):''}${drawSlot('G_palms')}</g>`+seasonDecor('house');
  // perimeter front wall + gate
- s+=`<g transform="translate(0 ${GD})">`+bx(21.85,14.6,0,.25,11.25,.9,'#eadcc0')+bx(-1.1,25.6,0,9.2,.25,.9,'#eadcc0')+bx(11.9,25.6,0,10.2,.25,.9,'#eadcc0')+bx(8.1,25.4,0,.5,.6,2.4,'#e4d3b2')+bx(11.4,25.4,0,.5,.6,2.4,'#e4d3b2')+bx(8.0,25.35,2.4,3.9,.7,.4,'#eadcc0')+arch({k:'y',c:26.06},8.6,11.4,1.4,2.4,'none','stroke="#d4a73a" stroke-width="3"')+bx(9.75,25.4,2.8,.4,.6,.25,G)+glow(8.35,25.7,2.9,34)+glow(11.65,25.7,2.9,34)+cyl(8.35,25.7,2.8,.14,.3,'#f6d77a')+cyl(11.65,25.7,2.8,.14,.3,'#f6d77a')+`</g>`;
+ s+=`<g transform="translate(0 ${GD})">`+bx(21.85,14.6,0,.25,11.25,.9,'#eadcc0')+bx(-1.1,25.6,0,9.2,.25,.9,'#eadcc0')+bx(11.9,25.6,0,10.2,.25,.9,'#eadcc0')+bx(8.1,25.4,0,.5,.6,2.4,'#e4d3b2')+bx(11.4,25.4,0,.5,.6,2.4,'#e4d3b2')+(GEN()>=4?bx(-1.1,25.55,.9,9.2,.35,.08,GC,{nf:1})+bx(11.9,25.55,.9,10.2,.35,.08,GC,{nf:1})+bx(21.8,14.6,.9,.35,11.25,.08,GC,{nf:1}):'')+bx(8.0,25.35,2.4,3.9,.7,.4,GEN()>=2?'#f3eee4':'#eadcc0')+arch({k:'y',c:26.06},8.6,11.4,1.4,2.4,'none','stroke="#d4a73a" stroke-width="3"')+bx(9.75,25.4,2.8,.4,.6,.25,G)+glow(8.35,25.7,2.9,34)+glow(11.65,25.7,2.9,34)+cyl(8.35,25.7,2.8,.14,.3,'#f6d77a')+cyl(11.65,25.7,2.8,.14,.3,'#f6d77a')+`</g>`;
  GOFF=0;
  if(NIGHT){
   ROOMS.filter(r=>r.type!=='garden').forEach(r=>{const [x1,y1,x2,y2]=r.b;const [X,Y]=P((x1+x2)/2,(y1+y2)/2,0);LIGHTS.push(`<ellipse cx="${X}" cy="${Y}" rx="${(x2-x1)*28}" ry="${(y2-y1)*16}" fill="url(#glow)" opacity=".22"/>`)});
   s+=`<rect x="-3000" y="-3000" width="9000" height="9000" fill="#0b1336" opacity=".55" pointer-events="none"/><g opacity=".55" pointer-events="none">${LIGHTS.join('')}</g>`;
  }
  LIGHTS=null;
- s+=animL(`<g style="pointer-events:auto">${tixBadge()}${['A','B','C'].map(badge).join('')}</g>`+['A','B','C'].map(rsSVG).join('')+evSVG());
+ s+=animL(`<g style="pointer-events:auto">${tixBadge()}${SUITES().map(badge).join('')}</g>`+SUITES().map(rsSVG).join('')+evSVG());
  return s;
 }
 let sel=null;
 NIGHT=false;
 const view=$('view');
 let vb={x:0,y:0,w:VW,h:VH};
-function fitVB(){return {x:20,y:40,w:VW-40,h:VH-60}}
+function fitVB(){const W=Math.min(...WX()),ex=W<0?-W*29.45+40:0,w=VW-40+ex,h=w*(VH-60)/(VW-40);return {x:20-ex,y:40-(h-(VH-60))*.85,w,h}}
 function renderWorld(){
  $('zmot').style.opacity=MOTION?1:.45;
  ANIMC=[];const w=worldSVG();const a=ANIMC?ANIMC.join(''):'';ANIMC=null;
@@ -686,7 +721,7 @@ function setVB(){const s=view.querySelector('svg.world');if(!s)return;if(!base){
  const rc=view.getBoundingClientRect(),W=rc.width,Hh=rc.height,s0=Math.min(W/base.w,Hh/base.h),k=base.w/vb.w,ox=(W-base.w*s0)/2,oy=(Hh-base.h*s0)/2;
 const TR=`translate(${(ox*(1-k)+k*(base.x-vb.x)*s0).toFixed(1)}px,${(oy*(1-k)+k*(base.y-vb.y)*s0).toFixed(1)}px) scale(${k.toFixed(4)})`;view.querySelectorAll('svg.world,svg.anim').forEach(e=>e.style.transform=TR);
  clearTimeout(commitT);commitT=setTimeout(commitVB,140)}
-function clampVB(){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w=Math.max(VW/6,Math.min(VW,vb.w));vb.h=vb.w*VH/VW;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;const f=fitVB();if(vb.w>=f.w-1){vb.x=f.x+(f.w-vb.w)/2;vb.y=f.y+(f.h-vb.h)/2;return}vb.x=Math.max(-vb.w*.3,Math.min(VW-vb.w*.7,vb.x));vb.y=Math.max(-vb.h*.3,Math.min(VH-vb.h*.7,vb.y))}
+function clampVB(){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;const F0=fitVB();vb.w=Math.max(VW/6,Math.min(Math.max(VW,F0.w),vb.w));vb.h=vb.w*VH/VW;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;const f=fitVB();if(vb.w>=f.w-1){vb.x=f.x+(f.w-vb.w)/2;vb.y=f.y+(f.h-vb.h)/2;return}vb.x=Math.max(f.x-vb.w*.3,Math.min(VW-vb.w*.7,vb.x));vb.y=Math.max(f.y-vb.h*.3,Math.min(VH-vb.h*.7,vb.y))}
 let anim=null;
 function animVB(to,ms=420){cancelAnimationFrame(anim);const from={...vb},t0=performance.now();const step=now=>{let k=Math.min(1,(now-t0)/ms);k=1-Math.pow(1-k,3);vb={x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k,w:from.w+(to.w-from.w)*k,h:from.h+(to.h-from.h)*k};setVB();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
 function roomVB(id){const r=RM[id];const [x1,y1,x2,y2]=r.b;const pts=[[x1,y1,0],[x2,y1,0],[x1,y2,0],[x2,y2,0],[x1,y1,H],[x2,y1,H],[x1,y2,H]].map(p=>P(...p));let a=Math.min(...pts.map(p=>p[0])),b=Math.max(...pts.map(p=>p[0])),c=Math.min(...pts.map(p=>p[1])),d=Math.max(...pts.map(p=>p[1]));if(id==='G'){c-=60}const pad=30;a-=pad;b+=pad;c-=pad;d+=pad;let w=b-a,h=d-c;const ar=VW/VH;if(w/h<ar){const nw=h*ar;a-=(nw-w)/2;w=nw}else{const nh=w/ar;c-=(nh-h)/2;h=nh}return {x:a,y:c,w,h}}
@@ -715,7 +750,7 @@ function tap(cx,cy){const svg=view.querySelector('svg.world');svg.style.pointerE
  if(r){focusRoom(r.dataset.room)}}
 
 // ================= panel =================
-function renderTop(){navBadges();$('ttl').textContent=S.title?'لقبك: '+S.title:'';$('cv').textContent=fmt(S.coins);$('pstars').innerHTML=starsHTML(palaceStars())+`<span style="margin-inline-start:6px">مكافأة الإيجار ×${mult().toFixed(2)}</span>`;$('giftBtn').classList.toggle('on',dailyReady());$('vlabel').textContent=sel?RM[sel].name:'الفندق'}
+function renderTop(){navBadges();$('ttl').textContent=S.title?'لقبك: '+S.title:'';$('cv').textContent=fmt(S.coins);$('pstars').innerHTML=starsHTML(palaceStars())+`<span style="margin-inline-start:6px">مكافأة الإيجار ×${mult().toFixed(2)}</span>`+(GEN()<GMAX?`<span class="gbtn${canGen()?' on':''}">${canGen()?'🏗️ ابنِ فندق أكبر':'الجيل '+(GEN()+1)}</span>`:'<span class="gbtn">أعلى جيل</span>');$('giftBtn').classList.toggle('on',dailyReady());$('vlabel').textContent=sel?RM[sel].name:'الفندق'}
 function bumpCoins(){const c=$('coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
 function suiteCard(id){const r=RM[id],rt=S.rent[id];
  if(!rt)return `<div class="rent"><h3>${KEYI.replace('<svg','<svg width="20" height="20"')} أجّر ${r.name}</h3><p>الدخل يعتمد على فخامة الجناح ومكافأة الفندق</p><div class="durs">${DURS.map((d,i)=>`<button class="btn g" data-rent="${id}" data-d="${i}">${d.n}<small>+${fmt(perMin(r)*d.k)}</small></button>`).join('')}</div></div>`;
@@ -728,7 +763,7 @@ function renderPanel(){
   const st=palaceStars();
   p.innerHTML=`<div class="ph"><h2>فندقك</h2></div><div class="sum"><div><b>${st.toFixed(1)}</b><small>نجوم الفندق</small></div><div><b>×${mult().toFixed(2)}</b><small>مكافأة الإيجار</small></div><div><b>${fmt(S.earned)}</b><small>أرباحك</small></div></div>
   ${seasonBanner()}${offersHTML()}<div class="it" style="margin-bottom:8px"><div class="ic">${TICKET}</div><div class="tx"><b>زوار المطعم والمسبح</b><small><span class="tixp">${fmt(visPending())}</span> زائر × ${visitVal()}${tierOf('G_park')?' (منها موقف '+PARKB[tierOf('G_park')]+')':''} = <span class="tixc">${fmt(tixPending())}</span> عملة · يجيك ${(visRate()*60).toFixed(0)} زائر بالساعة${staffOn('guide')?' (التسويق ×2)':''}</small></div><button class="btn" data-tixc="1" ${tixPending()<1?'disabled':''}>استلم</button></div>${staffSummary()}
-  <div class="suites">${['A','B','C'].map(id=>{const rt=S.rent[id],r=RM[id];const left=rt?rt.end-Date.now():0;return `<div class="su"><div class="tx"><b>${r.name}</b><small>${!rt?'فاضي — '+fmt(perMin(r))+' بالدقيقة':left>0?rt.guest+' · <span class="cd" data-r="'+id+'">'+clock(left)+'</span>':'الضيوف غادروا'}</small></div>${!rt?`<button class="btn g" data-go="${id}">أجّر</button>`:left<=0?`<button class="btn" data-collect="${id}">${COIN}${fmt(rt.amt)}</button>`:`<button class="btn s" data-go="${id}">عرض</button>`}</div>`}).join('')}</div>
+  <div class="suites">${SUITES().map(id=>{const rt=S.rent[id],r=RM[id];const left=rt?rt.end-Date.now():0;return `<div class="su"><div class="tx"><b>${r.name}</b><small>${!rt?'فاضي — '+fmt(perMin(r))+' بالدقيقة':left>0?rt.guest+' · <span class="cd" data-r="'+id+'">'+clock(left)+'</span>':'الضيوف غادروا'}</small></div>${!rt?`<button class="btn g" data-go="${id}">أجّر</button>`:left<=0?`<button class="btn" data-collect="${id}">${COIN}${fmt(rt.amt)}</button>`:`<button class="btn s" data-go="${id}">عرض</button>`}</div>`}).join('')}</div>
   <div class="rooms">${ROOMS.filter(r=>r.type!=='suite').map(r=>`<button data-go="${r.id}">${r.name}</button>`).join('')}</div>
   <p class="hint">اضغط على أي غرفة أو قطعة أثاث في الفندق. اسحب للتحرك، واستخدم + و − للتكبير. كل ما زادت فخامة المجلس واللوبي والمطعم والحديقة، زادت مكافأة الإيجار لكل الأجنحة.</p>`;
  }else{
@@ -749,7 +784,7 @@ function closeModal(){$('modal').classList.remove('on');$('mbox').classList.remo
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 let tT;function toast(h){$('toast').innerHTML=h;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),2600)}
 function sparkSlot(id){requestAnimationFrame(()=>{const g=view.querySelector(`[data-slot="${id}"]`);const fx=$('fx');if(!g)return;const rc=g.getBoundingClientRect(),vr=view.getBoundingClientRect();if(!rc.width)return;for(let i=0;i<7;i++){const d=document.createElement('div');d.className='sp';d.innerHTML=SPARK;d.style.left=(rc.left-vr.left+Math.random()*rc.width)+'px';d.style.top=(rc.top-vr.top+Math.random()*rc.height)+'px';d.style.animationDelay=(i*.07)+'s';fx.appendChild(d);setTimeout(()=>d.remove(),1500)}})}
-const totalRent=()=>['A','B','C'].reduce((a,id)=>a+perMin(RM[id]),0);
+const totalRent=()=>SUITES().reduce((a,id)=>a+perMin(RM[id]),0);
 function snap(){return {rent:totalRent(),m:mult(),st:palaceStars(),room:{}}}
 function effect(id,n){const old=S.tiers[id];const had=Object.prototype.hasOwnProperty.call(S.tiers,id);const a=snap();const sl=SL[id];const ra=RM[sl.roomId].type==='suite'?perMin(RM[sl.roomId]):0;
  S.tiers[id]=n;const b=snap();const rb=RM[sl.roomId].type==='suite'?perMin(RM[sl.roomId]):0;if(had)S.tiers[id]=old;else delete S.tiers[id];
@@ -799,7 +834,7 @@ function setInfo(r){const m=minTier(r),b=setBonus(r);const nx={1:[2,'15%'],2:[3,
 const STAFF=[{id:'clean',name:'عامل نظافة',desc:'الأجنحة دايماً نظيفة: الإيجار +10%',cost:2000},{id:'chef',name:'طباخ',desc:'ضيافة وأكل فاخر: الإيجار +15%',cost:4000},{id:'guide',name:'مسؤول تسويق',desc:'إعلانات تجيب زوار أكثر للمطعم والمسبح: دخل الزوار ×2',cost:1500},{id:'mgr',name:'مدير الاستقبال',desc:'يستلم الإيجار ويأجّر الأجنحة من جديد تلقائياً بنفس المدة، حتى وأنت طالع',cost:6000}];
 const staffOn=id=>(S.staff[id]||0)>Date.now();
 function staffRent(){return (staffOn('clean')?1.1:1)*(staffOn('chef')?1.15:1)}
-function hire(id){const st=STAFF.find(s=>s.id===id);if(S.coins<st.cost)return;S.coins-=st.cost;S.staff[id]=Math.max(Date.now(),S.staff[id]||0)+DAY;save();bumpCoins();checkAch();renderWorld();renderPanel();openStaff();toast(`وظّفت ${st.name} لمدة يوم`)}
+function hire(id){const st=STAFF.find(s=>s.id===id),c=st.cost*GM();if(S.coins<c)return;S.coins-=c;S.staff[id]=Math.max(Date.now(),S.staff[id]||0)+DAY;save();bumpCoins();checkAch();renderWorld();renderPanel();openStaff();toast(`وظّفت ${st.name} لمدة يوم`)}
 function staffSummary(){const on=STAFF.filter(s=>staffOn(s.id));return on.length?`<div class="impact">الموظفون الحين: ${on.map(s=>`<b>${s.name}</b> (${clock(S.staff[s.id]-Date.now())})`).join('، ')}</div>`:''}
 function reception(){return personK(12.6,3.75,'rec')+bx(11.85,4.15,0,1.7,.6,1.0,'#5d3a22')+bx(11.8,4.1,1.0,1.8,.7,.08,'#f2efe9')+bx(11.85,4.15,.1,1.7,.6,.06,G)+pr({k:'y',c:4.751},12.0,13.4,.25,.85,'none',`stroke="${GC}" stroke-width="2"`)+dot(12.2,4.4,1.12,4,G)+bx(13.0,4.25,1.08,.3,.2,.22,'#2f2114')}
 function hotelSign(){const st=Math.floor(palaceStars()+.05);const [X,Y]=P(8.5,-.15,H+.45);const w=(11.5-8.5)*C_*S_;return `<g transform="matrix(.866 .5 0 1 ${X.toFixed(1)} ${Y.toFixed(1)})"><rect x="0" y="-46" width="${(3*S_).toFixed(0)}" height="46" rx="6" fill="#2f2114" stroke="#d4a73a" stroke-width="3"/><text x="${(1.5*S_).toFixed(0)}" y="-22" text-anchor="middle" font-family="Cairo,Tahoma" font-weight="900" font-size="19" fill="${NIGHT?'#ffe27a':'#f1c84a'}">فندق الأحلام</text><text x="${(1.5*S_).toFixed(0)}" y="-6" text-anchor="middle" font-size="12" fill="#f1c84a">${'★'.repeat(Math.max(1,st))}</text></g>`+(NIGHT?glow(10,-.15,H+.8,70):'')}
@@ -823,7 +858,7 @@ function personK(x,y,k){const [X,Y]=P(x,y,0);const C={waiter:{b:'#fbfbf7',h:'#ff
  return s+'</g>'}
 // tourists
 const VISIT0=10;const PARKB=[0,2,4,7,10,10];
-const visitVal=()=>VISIT0+PARKB[tierOf('G_park')];
+const visitVal=()=>(VISIT0+PARKB[tierOf('G_park')])*GM();
 function visRate(){return .2*palaceStars()**2*(staffOn('guide')?2:1)*seasonMul()}
 function tixRate(){return visRate()*visitVal()}
 function visPending(){const ms=Math.min(Date.now()-(S.tix.last||Date.now()),12*HR);return Math.floor(ms/60000*visRate())}
@@ -862,12 +897,12 @@ function openSeason(){const id=seasonNow();const sz=id&&SEAS[id];const all=Objec
  modal(`<h2>${sz?sz.name:'المواسم'}</h2><div class="sub">${sz?`الحين موسم: كل الإيجارات ودخل الزوار +${Math.round((sz.bonus-1)*100)}%.`:'ما فيه موسم الحين، هذي المواسم اللي تجي خلال السنة.'}</div>${sz?`<div class="it" style="margin-bottom:12px"><div class="tx"><b>${sz.decor}</b><small>تتركّب في الفندق وتعطيك +10% زيادة طول الموسم</small></div>${S.decor[seasonKey(id)]?'<span class="tag">ركّبتها</span>':`<button class="btn g" id="dec" ${S.coins<sz.cost?'disabled':''}>${COIN}${fmt(sz.cost)}</button>`}</div>`:''}<div class="list">${all}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;const d=m.querySelector('#dec');if(d)d.onclick=buyDecor})}
 // missions
 const MPOOL=[{k:'rent',t:n=>`أجّر الأجنحة ${n} مرات`,ns:[2,3,5]},{k:'collect',t:n=>`استلم الإيجار ${n} مرات`,ns:[2,3,5]},{k:'up',t:n=>`طوّر ${n} قطع أثاث`,ns:[1,2,3]},{k:'tix',t:n=>`استلم دخل الزوار ${n} مرات`,ns:[1,2,3]},{k:'earn',t:n=>`اكسب ${fmt(n)} عملة`,ns:[3000,8000,20000]},{k:'common',t:()=>'طوّر قطعة في المجلس أو اللوبي أو المطعم أو الحديقة',ns:[1,1,1]}];
-function ensureMs(){if(S.ms&&S.ms.day===today())return;const R=rng([...today()].reduce((a,c)=>a*31+c.charCodeAt(0),7));const pool=MPOOL.slice();const list=[];const st=palaceStars();for(let i=0;i<3;i++){const p=pool.splice(Math.floor(R()*pool.length),1)[0];const lv=i;list.push({k:p.k,n:p.ns[lv],c:0,cl:false,rw:Math.round([500,900,1500][lv]*(1+(st-1)*.6)/50)*50})}S.ms={day:today(),list,chest:false};save()}
+function ensureMs(){if(S.ms&&S.ms.day===today())return;const R=rng([...today()].reduce((a,c)=>a*31+c.charCodeAt(0),7));const pool=MPOOL.slice();const list=[];const st=palaceStars();for(let i=0;i<3;i++){const p=pool.splice(Math.floor(R()*pool.length),1)[0];const lv=i;list.push({k:p.k,n:p.ns[lv],c:0,cl:false,rw:Math.round([500,900,1500][lv]*(1+(st-1)*.6)*GM()/50)*50})}S.ms={day:today(),list,chest:false};save()}
 function bump(k,a=1){ensureMs();let ch=false;S.ms.list.forEach(m=>{if(m.k===k&&!m.cl&&m.c<m.n){m.c=Math.min(m.n,m.c+a);ch=true}});if(ch)save()}
 function msText(m){return MPOOL.find(p=>p.k===m.k).t(m.n)}
 function openMs(){ensureMs();const L=S.ms.list;const allCl=L.every(m=>m.cl);
  modal(`<h2>مهام اليوم</h2><div class="sub">تتجدد كل يوم. خلّص الثلاث وخذ الصندوق الذهبي.</div><div class="list">${L.map((m,i)=>`<div class="it ${m.cl?'done':m.c>=m.n?'got':''}"><div class="tx"><b>${msText(m)}</b><small>${fmt(m.c)} / ${fmt(m.n)} · الجائزة ${fmt(m.rw)}</small><div class="prog"><i style="width:${100*m.c/m.n}%"></i></div></div>${m.cl?'<span class="tag">تم</span>':`<button class="btn g" data-msc="${i}" ${m.c<m.n?'disabled':''}>استلم</button>`}</div>`).join('')}<div class="it ${S.ms.chest?'done':''}"><div class="ic">${GIFT}</div><div class="tx"><b>الصندوق الذهبي</b><small>خلّص المهام الثلاث · ${fmt(chestAmt())}</small></div>${S.ms.chest?'<span class="tag">تم</span>':`<button class="btn g" id="chest" ${allCl?'':'disabled'}>افتح</button>`}</div></div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;m.querySelectorAll('[data-msc]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.msc];if(x.cl||x.c<x.n)return;x.cl=true;S.coins+=x.rw;save();bumpCoins();renderTop();openMs();toast(`${COIN} +${fmt(x.rw)} مهمة منجزة`)});const c=m.querySelector('#chest');if(c)c.onclick=()=>{if(S.ms.chest||!L.every(q=>q.cl))return;S.ms.chest=true;S.coins+=chestAmt();save();bumpCoins();renderTop();openMs();toast(`${COIN} +${fmt(chestAmt())} من الصندوق الذهبي`)}})}
-const chestAmt=()=>Math.round(2000*(1+(palaceStars()-1)*.6)/50)*50;
+const chestAmt=()=>Math.round(2000*(1+(palaceStars()-1)*.6)*GM()/50)*50;
 // achievements
 const ACH=[
  {id:'r1',n:'أول ضيف',d:'أجّر جناح لأول مرة',c:()=>S.stat.rents>=1,rw:300},
@@ -880,7 +915,7 @@ const ACH=[
  {id:'s4',n:'فندق أربع نجوم',d:'وصّل الفندق 4 نجوم',c:()=>palaceStars()>=4,rw:8000},
  {id:'s5',n:'فندق خمس نجوم',d:'وصّل الفندق 5 نجوم',c:()=>palaceStars()>=4.95,rw:20000},
  {id:'roy',n:'لمسة ملكية',d:'اشترِ أول قطعة ملكية',c:()=>Object.values(S.tiers).some(v=>v>=4),rw:2000},
- {id:'set',n:'طقم كامل',d:'خلّ كل قطع جناح من مستوى «جيد» أو أعلى',c:()=>['A','B','C'].some(id=>minTier(RM[id])>=2),rw:3000},
+ {id:'set',n:'طقم كامل',d:'خلّ كل قطع جناح من مستوى «جيد» أو أعلى',c:()=>SUITES().some(id=>minTier(RM[id])>=2),rw:3000},
  {id:'stf',n:'صاحب عمل',d:'وظّف أول موظف',c:()=>Object.keys(S.staff).length>0,rw:1000},
  {id:'tix',n:'وجهة سياحية',d:'استلم دخل الزوار 10 مرات',c:()=>S.stat.tix>=10,rw:2000},
  {id:'dec',n:'روح الموسم',d:'ركّب زينة موسم',c:()=>S.stat.decor>=1,rw:1500},
@@ -888,19 +923,22 @@ const ACH=[
  {id:'rs',n:'خدمة خمس نجوم',d:'لبِّ 20 طلب خدمة غرف',c:()=>(S.stat.rs||0)>=20,rw:2500},
  {id:'park',n:'موقف VIP',d:'ابنِ موقف سيارات',c:()=>tierOf('G_park')>=1,rw:800},
  {id:'ev10',n:'حلّال المشاكل',d:'صلّح 10 مشاكل مفاجئة',c:()=>(S.stat.ev||0)>=10,rw:3000},
+ {id:'gen1',n:'فندق من جديد',d:'اهدم فندقك وابنِ فندق أكبر',c:()=>GEN()>=1,rw:20000},
+ {id:'gen5',n:'أسطورة الفنادق',d:'وصّل فندقك للجيل السادس (نجوم ألماسية)',c:()=>GEN()>=5,rw:500000},
  {id:'rare',n:'جامع التحف',d:'اشترِ قطعة نادرة من المزاد',c:()=>S.stat.rare>=1,rw:10000},
  {id:'all',n:'الفندق الملكي',d:'خلّ كل قطع الفندق ملكية أو نادرة',c:()=>Object.keys(SL).every(id=>tierOf(id)>=4),rw:100000}];
 let achQ=[];
 function checkAch(){let got=[];ACH.forEach(a=>{if(!S.ach[a.id]&&a.c()){S.ach[a.id]=Date.now();S.coins+=a.rw;S.title=a.n;got.push(a)}});if(got.length){save();renderTop();bumpCoins();got.forEach((a,i)=>setTimeout(()=>toast(`${'<svg viewBox="0 0 40 40" width="24" height="24"><path d="M12 5h16v9a8 8 0 01-16 0z" fill="#f1c84a"/><rect x="11" y="29" width="18" height="6" rx="2" fill="#a97c12"/><rect x="17" y="22" width="6" height="7" fill="#d6a21f"/></svg>'} إنجاز جديد: ${a.n} +${fmt(a.rw)}`),900+i*2800))}}
 function openAch(){const n=ACH.filter(a=>S.ach[a.id]).length;modal(`<h2>الإنجازات ${n}/${ACH.length}</h2><div class="sub">كل إنجاز يعطيك جائزة ولقب يظهر تحت اسم الفندق.</div><div class="list">${ACH.map(a=>`<div class="it ${S.ach[a.id]?'got':''}"><div class="tx"><b>${a.n}</b><small>${a.d} · الجائزة ${fmt(a.rw)}</small></div>${S.ach[a.id]?'<span class="tag">✓</span>':''}</div>`).join('')}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal)}
-function openStaff(){modal(`<h2>الموظفون</h2><div class="sub">كل موظف بعقد يوم كامل (24 ساعة). تقدر تمدّد العقد قبل ما يخلص.</div><div class="list">${STAFF.map(s=>{const on=staffOn(s.id);return `<div class="it ${on?'got':''}"><div class="tx"><b>${s.name}</b><small>${s.desc}${on?` · باقي <span>${clock(S.staff[s.id]-Date.now())}</span>`:''}</small></div><button class="btn ${on?'':'g'}" data-hire="${s.id}" ${S.coins<s.cost?'disabled':''}>${COIN}${fmt(s.cost)}${on?' تمديد':''}</button></div>`}).join('')}</div><div class="impact">الإيجار الكلي الحين: <b>${fmt(totalRent())} بالدقيقة</b> · دخل الزوار: <b>${fmt(tixRate())} بالدقيقة</b></div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;m.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>hire(b.dataset.hire))})}
-function autoMgr(){const now=Date.now();let gain=0,n=0;['A','B','C'].forEach(id=>{let rt=S.rent[id];let guard=0;while(rt&&rt.end<=now&&S.staff.mgr&&rt.end<=S.staff.mgr&&guard++<2000){gain+=rt.amt;S.earned+=rt.amt;S.stat.rents++;n++;bump('collect');bump('rent');bump('earn',rt.amt);const D=DURS[rt.d??0];const st=rt.end;rt={start:st,end:st+D.m*60000,amt:Math.round(perMin(RM[id])*D.k),d:rt.d??0,guest:GUESTS[rnd(GUESTS.length)]};S.rent[id]=rt}});if(gain){S.coins+=gain;save();bumpCoins();toast(`مدير الاستقبال استلم ${fmt(gain)} ورجع أجّر الأجنحة`);renderWorld();renderPanel();checkAch()}}
+function openStaff(){modal(`<h2>الموظفون</h2><div class="sub">كل موظف بعقد يوم كامل (24 ساعة). تقدر تمدّد العقد قبل ما يخلص، أو تفصله متى ما بغيت (بدون استرجاع المبلغ).</div><div class="list">${STAFF.map(s=>{const on=staffOn(s.id);return `<div class="it ${on?'got':''}"><div class="tx"><b>${s.name}</b><small>${s.desc}${on?` · باقي <span>${clock(S.staff[s.id]-Date.now())}</span>`:''}</small></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn ${on?'':'g'}" data-hire="${s.id}" ${S.coins<s.cost*GM()?'disabled':''}>${COIN}${fmt(s.cost*GM())}${on?' تمديد':''}</button>${on?`<button class="btn s" data-fire="${s.id}">افصل</button>`:''}</div></div>`}).join('')}</div><div class="impact">الإيجار الكلي الحين: <b>${fmt(totalRent())} بالدقيقة</b> · دخل الزوار: <b>${fmt(tixRate())} بالدقيقة</b></div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;m.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>hire(b.dataset.hire));m.querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}fire(b.dataset.fire)})})}
+function fire(id){const st=STAFF.find(s=>s.id===id);if(!staffOn(id))return;delete S.staff[id];save();renderWorld();renderPanel();renderTop();openStaff();toast(`فصلت ${st.name}. ما يرجع لك مبلغ العقد`)}
+function autoMgr(){const now=Date.now();let gain=0,n=0;SUITES().forEach(id=>{let rt=S.rent[id];let guard=0;while(rt&&rt.end<=now&&S.staff.mgr&&rt.end<=S.staff.mgr&&guard++<2000){gain+=rt.amt;S.earned+=rt.amt;S.stat.rents++;n++;bump('collect');bump('rent');bump('earn',rt.amt);const D=DURS[rt.d??0];const st=rt.end;rt={start:st,end:st+D.m*60000,amt:Math.round(perMin(RM[id])*D.k),d:rt.d??0,guest:GUESTS[rnd(GUESTS.length)]};S.rent[id]=rt}});if(gain){S.coins+=gain;save();bumpCoins();toast(`مدير الاستقبال استلم ${fmt(gain)} ورجع أجّر الأجنحة`);renderWorld();renderPanel();checkAch()}}
 // auction
 const WIN=4*HR;const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};const winStart=()=>dayStart()+Math.floor((Date.now()-dayStart())/WIN)*WIN;const aucKey=()=>today()+'#'+Math.floor((Date.now()-dayStart())/WIN);
 function aucSeed(){return [...aucKey()].reduce((a,c)=>a*33+c.charCodeAt(0),11)>>>0}
 function aucSlot(){const c=Object.values(SL).filter(s=>RARE[s.kind]).sort((a,b)=>a.id<b.id?-1:1);const s0=aucSeed();for(let i=0;i<c.length;i++){const s=c[(s0+i)%c.length];if(tierOf(s.id)<5)return s}return null}
 function aucCut(){return winStart()+WIN*(.55+(aucSeed()%40)/100)}
-function aucPrice(sl){const f=Math.min(1,(Date.now()-winStart())/WIN);return Math.round(sl.base*(70-30*f)/10)*10}
+function aucPrice(sl){const f=Math.min(1,(Date.now()-winStart())/WIN);return Math.round(sl.base*(70-30*f)*GM()/10)*10}
 function aucState(){if(S.auc.day===aucKey()&&S.auc.bought)return 'bought';if(Date.now()>=aucCut())return 'gone';return aucSlot()?'open':'none'}
 function openAuc(){const st=aucState();const sl=aucSlot();S.auc.seen=aucKey();save();renderTop();
  if(st!=='open'){modal(`<h2>المزاد</h2><div class="sub">${st==='bought'?`اشتريت قطعة هذا المزاد! المزاد الجاي بعد ${clock(winStart()+WIN-Date.now())}`:st==='gone'?`انباعت القطعة لمزايد ثاني! المزاد الجاي بعد ${clock(winStart()+WIN-Date.now())} وكن أسرع.`:'عندك كل القطع النادرة!'}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal);return}
@@ -914,14 +952,14 @@ function needText(o){return o.vip?'جناح كل أثاثه «جيد» تقري�
 function newOffer(){const vip=Math.random()<.3;const o={id:Date.now()+''+rnd(999),vip,mult:vip?3:2,d:[0,1,1,2][rnd(4)],exp:Date.now()+30*60000};if(vip)o.guest=VIPN[rnd(VIPN.length)];else{o.q=rnd(REQS.length);o.guest=GUESTS[rnd(GUESTS.length)]}return o}
 function tickOffers(){const now=Date.now(),n0=S.offers.length;S.offers=S.offers.filter(o=>o.exp>now);let added=0;if(S.offers.length<3&&now-(S.offerT||0)>=6*60000){S.offers.push(newOffer());S.offerT=now;added=1}if(!n0&&!S.offers.length){}if(added||n0!==S.offers.length)save();return added}
 function offerAmt(o,rid){return Math.round(perMin(RM[rid])*DURS[o.d].k*o.mult)}
-function offersHTML(){if(!S.offers.length)return '';return `<div class="impact" style="background:#fff4dc;border:1px solid #ecd29a"><b style="font-size:15px">طلبات الحجز</b><div class="list" style="margin-top:8px">${S.offers.map(o=>{const ok=['A','B','C'].filter(id=>!S.rent[id]&&meets(o,id));const any=['A','B','C'].some(id=>meets(o,id));return `<div class="it"${o.vip?' style="border-color:#e2b13c;background:#fffaf0"':''}><div class="tx"><b>${o.vip?'<span style="color:#a97c12">VIP</span> ':''}${o.guest}</b><small>يبي ${needText(o)} · ${DURS[o.d].n} · يدفع ×${o.mult} · ينتهي بعد <span class="ocd" data-e="${o.exp}">${clock(o.exp-Date.now())}</span></small><div class="fx2">${ok.length?ok.map(id=>`<button class="btn g" style="min-height:36px;font-size:13px" data-offer="${o.id}" data-r="${id}">أجّر ${RM[id].name} +${fmt(offerAmt(o,id))}</button>`).join(''):`<span class="neg">${any?'الأجنحة المناسبة مشغولة الحين':'ما عندك جناح مناسب — طوّر الأثاث'}</span>`}</div></div></div>`}).join('')}</div></div>`}
+function offersHTML(){if(!S.offers.length)return '';return `<div class="impact" style="background:#fff4dc;border:1px solid #ecd29a"><b style="font-size:15px">طلبات الحجز</b><div class="list" style="margin-top:8px">${S.offers.map(o=>{const ok=SUITES().filter(id=>!S.rent[id]&&meets(o,id));const any=SUITES().some(id=>meets(o,id));return `<div class="it"${o.vip?' style="border-color:#e2b13c;background:#fffaf0"':''}><div class="tx"><b>${o.vip?'<span style="color:#a97c12">VIP</span> ':''}${o.guest}</b><small>يبي ${needText(o)} · ${DURS[o.d].n} · يدفع ×${o.mult} · ينتهي بعد <span class="ocd" data-e="${o.exp}">${clock(o.exp-Date.now())}</span></small><div class="fx2">${ok.length?ok.map(id=>`<button class="btn g" style="min-height:36px;font-size:13px" data-offer="${o.id}" data-r="${id}">أجّر ${RM[id].name} +${fmt(offerAmt(o,id))}</button>`).join(''):`<span class="neg">${any?'الأجنحة المناسبة مشغولة الحين':'ما عندك جناح مناسب — طوّر الأثاث'}</span>`}</div></div></div>`}).join('')}</div></div>`}
 function acceptOffer(oid,rid){const o=S.offers.find(x=>x.id===oid);if(!o||S.rent[rid]||!meets(o,rid))return;const D=DURS[o.d],now=Date.now();S.rent[rid]={start:now,end:now+D.m*60000,amt:offerAmt(o,rid),d:o.d,guest:(o.vip?'VIP · ':'')+o.guest,vip:o.vip};S.offers=S.offers.filter(x=>x.id!==oid);S.stat.rents++;S.stat.vip=(S.stat.vip||0)+(o.vip?1:0);bump('rent');save();renderWorld();renderPanel();toast(`${o.vip?'ضيف VIP وصل! ':'وصلوا '}${o.guest} — بيدفعون ${fmt(S.rent[rid].amt)}`);checkAch()}
 // ===== room service (quick taps while guests stay) =====
 let RSV={};const RSK=[{n:'قهوة وتمر',c:'#7a4a2a'},{n:'عشاء',c:'#e86f4a'},{n:'مناشف',c:'#2b8fe0'},{n:'كيكة',c:'#ff7ab6'},{n:'عصير',c:'#f5a623'}];
 function rsReward(rid){return Math.max(10,Math.round(perMin(RM[rid])*.5*(staffOn('chef')?1.5:1)))}
 function rsSVG(rid){const b=RSV[rid];if(!b)return '';const r=RM[rid],k=RSK[b.k];const [X,Y]=P((r.b[0]+r.b[2])/2+.6,(r.b[1]+r.b[3])/2+1.2,3.2);
  return `<g class="rsb" data-rs="${rid}" style="cursor:pointer;pointer-events:auto"><g class="rsp" style="transform-origin:${X}px ${Y}px"><path d="M${X-46} ${Y-24}h92a12 12 0 0112 12v18a12 12 0 01-12 12h-38l-8 12-8-12h-38a12 12 0 01-12-12v-18a12 12 0 0112-12z" fill="#fffaf1" stroke="${k.c}" stroke-width="3"/><circle cx="${X-30}" cy="${Y-3}" r="11" fill="${k.c}"/><path d="M${X-35} ${Y-3}h10M${X-30} ${Y-8}v10" stroke="#fff" stroke-width="2.5"/><text x="${X+10}" y="${Y+3}" font-family="Cairo,Tahoma" font-weight="900" font-size="14" text-anchor="middle" fill="#2f2114">${k.n}</text></g></g>`}
-function tickRS(){const now=Date.now(),A=view.querySelector('svg.anim');['A','B','C'].forEach(id=>{const rt=S.rent[id],b=RSV[id];if(b&&(b.exp<now||!rt||rt.end<=now)){delete RSV[id];const e=A&&A.querySelector(`[data-rs="${id}"]`);if(e)e.remove()}
+function tickRS(){const now=Date.now(),A=view.querySelector('svg.anim');SUITES().forEach(id=>{const rt=S.rent[id],b=RSV[id];if(b&&(b.exp<now||!rt||rt.end<=now)){delete RSV[id];const e=A&&A.querySelector(`[data-rs="${id}"]`);if(e)e.remove()}
   if(!RSV[id]&&rt&&rt.end>now&&Math.random()<1/50){RSV[id]={k:rnd(RSK.length),exp:now+45000};if(A)A.insertAdjacentHTML('beforeend',rsSVG(id))}})}
 function serveRS(rid){const b=RSV[rid];if(!b)return;const v=rsReward(rid);delete RSV[rid];const e=view.querySelector(`[data-rs="${rid}"]`);if(e)e.remove();S.coins+=v;S.earned+=v;S.stat.rs=(S.stat.rs||0)+1;bump('earn',v);save();bumpCoins();renderTop();toast(`${COIN} خدمة غرف ${RM[rid].name}: +${fmt(v)}${staffOn('chef')?' (الطباخ ×1.5)':''}`);checkAch()}
 // ===== surprise events =====
@@ -933,7 +971,7 @@ function evSVG(){if(!EV)return '';const r=RM[EV.rid],e=EVT[EV.k];const [X,Y]=P((
 function tickEV(){const now=Date.now(),A=view.querySelector('svg.anim');
  if(EV){const left=EV.exp-now;const tx=A&&A.querySelector('.evc');if(tx)tx.textContent=`${EVT[EV.k].a} · ${Math.max(0,Math.ceil(left/1000))}ث`;
   if(left<=0){const pen=Math.min(S.coins,Math.round(evBase()*1.5));S.coins-=pen;save();const e=EVT[EV.k];EV=null;const g=A&&A.querySelector('[data-ev]');if(g)g.remove();renderTop();toast(`تأخرت على «${e.n}» في ${RM[EVr].name} وخسرت ${fmt(pen)}`)}return}
- if(Math.random()<1/240){const busy=['A','B','C'].filter(id=>S.rent[id]&&S.rent[id].end>now);let k=rnd(EVT.length);if(EVT[k].k==='angry'&&!busy.length)k=0;const pool=EVT[k].k==='angry'?busy:['A','B','C','H','M','D'];const rid=pool[rnd(pool.length)];EV={rid,k,exp:now+EVDUR};EVr=rid;if(A)A.insertAdjacentHTML('beforeend',evSVG());toast(`مشكلة! ${EVT[k].n} في ${RM[rid].name} — اضغط عليها بسرعة`)}}
+ if(Math.random()<1/240){const busy=SUITES().filter(id=>S.rent[id]&&S.rent[id].end>now);let k=rnd(EVT.length);if(EVT[k].k==='angry'&&!busy.length)k=0;const pool=EVT[k].k==='angry'?busy:[...SUITES(),'H','M','D'];const rid=pool[rnd(pool.length)];EV={rid,k,exp:now+EVDUR};EVr=rid;if(A)A.insertAdjacentHTML('beforeend',evSVG());toast(`مشكلة! ${EVT[k].n} في ${RM[rid].name} — اضغط عليها بسرعة`)}}
 let EVr='A';
 function fixEV(){if(!EV)return;const left=Math.max(0,EV.exp-Date.now());const rw=Math.round(evBase()*(1+left/EVDUR));const e=EVT[EV.k],rid=EV.rid;EV=null;const g=view.querySelector('[data-ev]');if(g)g.remove();S.coins+=rw;S.earned+=rw;S.stat.ev=(S.stat.ev||0)+1;bump('earn',rw);save();bumpCoins();renderTop();toast(`${COIN} صلّحت «${e.n}» في ${RM[rid].name}: +${fmt(rw)}${left>EVDUR*.6?' (سريع!)':''}`);checkAch()}
 // ===== visit other hotels =====
@@ -942,9 +980,27 @@ async function openVisit(uid,name){modal(`<h2>فندق ${escH(name)}</h2><div cl
  const {data,error}=await sb.from('leaderboard').select('snap,stars,lux,earned,updated_at').eq('user_id',uid).maybeSingle();
  const back=m=>{m.querySelector('#closeBtn').onclick=()=>{$('mbox').classList.remove('wide');openLB()}};
  if(error||!data||!data.snap){modal(`<h2>فندق ${escH(name)}</h2><div class="sub">ما نقدر نعرض هذا الفندق الحين. لازم صاحبه يدخل اللعبة بعد آخر تحديث.</div><div class="mfoot"><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,back);return}
- const mine=S,ms=sel,mr=RSV,me=EV,mn=NIGHT;S=Object.assign(DEF(),{tiers:data.snap.tiers||{},decor:data.snap.decor||{},staff:data.snap.staff||{},rent:data.snap.rent||{},title:data.snap.title||''});sel=null;RSV={};EV=null;ANIMC=null;let w='';try{w=worldSVG()}finally{S=mine;sel=ms;RSV=mr;EV=me;NIGHT=mn}
- const f=fitVB();
- modal(`<h2>فندق ${escH(name)}</h2><div class="sub seen">${seenTxt(data.updated_at)}</div><div class="sub">${starsHTML(+data.stars).replace(/<svg/g,'<svg width="15" height="15"')} · فخامة ${fmt(data.lux)} · أرباح ${fmt(data.earned)}${data.snap.title?' · لقبه: '+escH(data.snap.title):''}</div><div class="visit"><svg viewBox="${f.x} ${f.y} ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${w}</svg></div><div class="mfoot"><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,back)}
+ const mine=S,ms=sel,mr=RSV,me=EV,mn=NIGHT;const vg=+data.snap.gen||0;S=Object.assign(DEF(),{tiers:data.snap.tiers||{},decor:data.snap.decor||{},staff:data.snap.staff||{},rent:data.snap.rent||{},title:data.snap.title||'',gen:vg});sel=null;RSV={};EV=null;ANIMC=null;let w='',VF;try{w=worldSVG();VF=fitVB()}finally{S=mine;sel=ms;RSV=mr;EV=me;NIGHT=mn;refreshRooms()}
+ const f=VF;
+ modal(`<h2>فندق ${escH(name)}</h2><div class="sub seen">${seenTxt(data.updated_at)}</div><div class="sub">${starsHTML(+data.stars,vg).replace(/<svg/g,'<svg width="15" height="15"')}${vg?' · الجيل '+(vg+1):''} · فخامة ${fmt(data.lux)} · أرباح ${fmt(data.earned)}${data.snap.title?' · لقبه: '+escH(data.snap.title):''}</div><div class="visit"><svg viewBox="${f.x} ${f.y} ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${w}</svg></div><div class="mfoot"><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,back)}
+// ===== hotel generations (demolish & rebuild) =====
+const rareList=()=>ROOMS.flatMap(r=>r.slots).filter(sl=>tierOf(sl.id)===5).map(sl=>({sl,v:Math.round(sl.base*55*GM()/10)*10}));
+const canGen=()=>GEN()<GMAX&&S.coins>=genCost()&&palaceStars()>=4.999;
+function openGen(){const g=GEN(),st=palaceStars(),nx=WING.find(w=>w.g===g+1),ok1=S.coins>=genCost(),ok2=st>=4.999;
+ const ck=(ok,a,b)=>`<div class="it ${ok?'got':''}"><div class="tx"><b>${ok?'✓':'✗'} ${a}</b><small>${b}</small></div></div>`;
+ modal(`<h2>${g?'الجيل '+(g+1)+' من الفندق':'الفندق الأصلي'}</h2><div class="sub">نجومك ${SNAME[g]} ${starsHTML(st).replace(/<svg/g,'<svg width="16" height="16"')}</div>
+ ${g>=GMAX?'<div class="rcard"><b>وصلت لأعلى جيل!</b>فندقك بأفخم شكل ونجومه ألماسية.</div>':`
+ <div class="rcard"><b>اهدم وابنِ فندق أكبر وأفخم</b><div class="list">${ck(ok1,'توصل فلوسك '+fmt(genCost()),'فلوسك الحين: '+fmt(S.coins)+' (ما تنخصم، تبقى لك)')}${ck(ok2,'الفندق ٥ نجوم','نجومك الحين: '+st.toFixed(1))}</div></div>
+ <div class="rcard"><b>وش تاخذ</b>• نجوم ${SNAME[g+1]} ${starsHTML(5,g+1).replace(/<svg/g,'<svg width="15" height="15"')}<br>${g<GMAX?'• جناحين جديدين: '+WING.filter(w=>w.g===g+1).map(w=>w.name).join(' و')+'، والفندق يكبر ويبقى مربع<br>':''}• شكل أفخم: أبراج أعلى بقباب وأعلام وزخارف ذهبية</div>
+ ${(()=>{const L=rareList();return L.length?`<div class="rcard"><b>💎 قطعك النادرة تنعرض في المزاد</b><small>وقت الهدم تنباع كلها والأرباح لك:</small><div class="list" style="margin-top:6px">${L.map(x=>`<div class="it"><div class="tx"><b>${nameOf(x.sl,5)}</b><small>${RM[x.sl.roomId].name}</small></div><span class="tag">+${fmt(x.v)}</span></div>`).join('')}</div><b style="display:block;margin-top:6px">المجموع: +${fmt(L.reduce((a,x)=>a+x.v,0))}</b></div>`:''})()}
+ <div class="rcard"><b>📈 الجيل الجديد يكمل من حيث وقفت</b>الأسعار والدخل يكبرون مع بعض ×25: أثاث المستوى الأول في الفندق الجديد يعادل المستوى الفاخر في الحالي، ويجيب نفس دخله. فلوسك ما تنقص.</div>
+ <div class="rcard warn"><b>وش يتغير</b>• كل الأثاث يرجع للمستوى الأول<br>• الضيوف الحاليين يدفعون إيجارهم كامل ويطلعون<br><small>زينة المواسم والموظفين والإنجازات تبقى</small></div>`}
+ <div class="mfoot">${g<GMAX?`<button class="btn" id="genGo" ${canGen()?'':'disabled'}>اهدم وابنِ</button>`:''}<button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>{m.querySelector('#closeBtn').onclick=closeModal;const b=m.querySelector('#genGo');if(b)b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية';return}doGen()}})}
+function doGen(){if(!canGen())return;let paid=0;Object.values(S.rent||{}).forEach(rt=>{if(rt&&rt.amt)paid+=rt.amt});const rs=rareList().reduce((a,x)=>a+x.v,0);paid+=rs;
+ S.coins+=paid;S.earned+=paid;S.tiers={};S.rent={};S.offers=[];RSV={};EV=null;S.gen=GEN()+1;
+ refreshRooms();sel=null;save();if(typeof push==='function')push();closeModal();vb=fitVB();renderWorld();renderPanel();renderTop();checkAch();if(CLOUD&&USER)pushLB(true);
+ toast(`🏗️ هدمت الفندق وبنيت الجيل ${S.gen+1}! نجومك صارت ${SNAME[S.gen]}${rs?` · بعت القطع النادرة بالمزاد بـ ${fmt(rs)}`:''}${paid-rs?` · الضيوف دفعوا ${fmt(paid-rs)}`:''}`)}
+$('pstars').style.cursor='pointer';$('pstars').addEventListener('click',openGen);
 // ===== online status =====
 function seenTxt(ts){const d=Date.now()-Date.parse(ts||0);if(!ts||isNaN(d))return 'آخر ظهور: غير معروف';if(d<150000)return '<span class="dot on"></span>متصل الآن';const m=Math.floor(d/6e4);const ar=(n,a,b,c)=>n===1?a:n===2?b:n<=10?`${n} ${c}`:`${n} ${a}`;const v=m<60?ar(Math.max(1,m),'دقيقة','دقيقتين','دقائق'):m<1440?ar(Math.floor(m/60),'ساعة','ساعتين','ساعات'):ar(Math.floor(m/1440),'يوم','يومين','أيام');return `<span class="dot"></span>آخر ظهور قبل ${v}`}
 setInterval(()=>{if(CLOUD&&USER&&!document.hidden)pushLB(true)},60000);
@@ -952,16 +1008,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CLOUD&&US
 // ===== shared resort =====
 const RSL=[{id:'lobby',n:'اللوبي الكبير',b:45000,d:'المبنى الرئيسي واستقبال الضيوف'},{id:'villas',n:'الفلل الخاصة',b:40000,d:'أربع فلل، ومن المستوى الجيد يصير لكل وحدة مسبح'},{id:'marina',n:'المرسى واليخوت',b:50000,d:'رصيف بحري وقوارب، ومن الفاخر يخوت'},{id:'rest',n:'المطعم الرئيسي',b:35000,d:'مطعم مع جلسات خارجية'},{id:'lagoon',n:'المسبح البحيري',b:30000,d:'مسبح كبير فيه جزيرة وشلال'},{id:'spa',n:'السبا',b:25000,d:'سبا مع أحواض مياه دافئة'},{id:'beach',n:'الشاطئ',b:20000,d:'مظلات وكراسي وكوخ مشروبات'},{id:'garden',n:'الحدائق والنخيل',b:15000,d:'نخيل وزهور ونافورة'}];
 const RMUL=[1,3,9,25],RRATE=.0006;
-const rCost=(id,t)=>RSL.find(s=>s.id===id).b*RMUL[t-1];
+const RGEN=()=>RST?Math.min(5,+RST.gen||0):0;
+const rCost=(id,t,g=RGEN())=>RSL.find(s=>s.id===id).b*RMUL[t-1]*25**g;
+const rStars=T=>RSL.reduce((a,s)=>a+Math.min(4,+(T||{})[s.id]||0),0)/32*5;
 const rName=id=>(RSL.find(s=>s.id===id)||{n:id}).n;
-function resortSVG(T,built,name){
+function resortSVG(T,built,name,gen=0){
  const sA=ANIMC;ANIMC=null;
  try{
  const t=id=>built?Math.min(4,+T[id]||0):0;
  let g='';const it=[],L=[];const add=(d,s)=>it.push([d,s]);
  const lbl=(x,y,z,txt,w=120)=>{const [X,Y]=P(x,y,z);return `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})"><rect x="${-w/2}" y="-13" width="${w}" height="25" rx="9" fill="#fff" opacity=".9"/><text y="5" text-anchor="middle" font-family="Cairo,Tahoma" font-weight="800" font-size="13" fill="#7a5a1a">${txt}</text></g>`};
  const plot=(x1,y1,x2,y2,id,z=.015)=>{g+=flat(x1,y1,x2,y2,z,'#d9c590','opacity=".7"')+poly([[x1,y1,z+.005],[x2,y1,z+.005],[x2,y2,z+.005],[x1,y2,z+.005]],'none','stroke="#9c7d45" stroke-width="2" stroke-dasharray="8 6"');L.push(lbl((x1+x2)/2,(y1+y2)/2,z,rName(id),Math.max(90,rName(id).length*11)))};
- const WC=['#efe2c8','#f4e9d3','#f8f0e0','#fcf7ec'],RC=['#c06a3e','#a85a3a','#7a5a44','#3d5566'];
+ const WC=gen>=2?['#f6f1e8','#f8f4ec','#fbf8f2','#fdfbf7']:['#efe2c8','#f4e9d3','#f8f0e0','#fcf7ec'],RC=gen?[0,1,2,3].map(i=>shade(SCOL[gen][1],1+i*.12)):['#c06a3e','#a85a3a','#7a5a44','#3d5566'];
  const bld=(x,y,w,d,h,k)=>{let s=shadow(x,y,x+w,y+d)+bx(x,y,0,w,d,h,WC[k-1]);const fl={k:'y',c:y+d+.01},fr={k:'x',c:x+w+.01};const rows=Math.max(1,Math.floor((h-.3)/.75));
   for(let r=0;r<rows;r++){const v1=.4+r*.75,v2=v1+.4;for(let u=x+.35;u<x+w-.45;u+=.8)s+=pr(fl,u,u+.4,v1,v2,'#79bfdc');for(let u=y+.35;u<y+d-.45;u+=.8)s+=pr(fr,u,u+.4,v1,v2,'#6aaed0')}
   if(k>=3)s+=bx(x-.17,y-.17,h-.1,w+.34,d+.34,.08,GC,{nf:1});s+=bx(x-.15,y-.15,h,w+.3,d+.3,.16,RC[k-1]);return s};
@@ -978,7 +1036,7 @@ function resortSVG(T,built,name){
  {const k=t('lobby');if(!k)plot(2,.5,10,4.5,'lobby');else{const h=1.8+.45*k;let s=bld(2,.5,8,4,h,k);
   s+=arch({k:'y',c:4.52},5.2,6.8,0,1.55,'#5b3f2a')+bx(4.9,4.5,1.4,2.2,.9,.12,k>=3?GC:'#e8dcc4')+bx(5,5.25,0,.12,.12,1.4,'#ffffff')+bx(6.98,5.25,0,.12,.12,1.4,'#ffffff');
   const [sx,sy]=P(6,4.52,h-.35);s+=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) skewY(26.6)"><rect x="-70" y="-11" width="140" height="22" rx="5" fill="${k>=3?'#2b2a33':'#5b3f2a'}"/><text y="6" text-anchor="middle" font-family="Cairo,Tahoma" font-weight="900" font-size="14" fill="#f1c84a">${escH(name||'المنتجع')}</text></g>`;
-  if(k>=3){const z=h+.16,[X,Y]=P(6,2.5,z+.5),rx=1.2247*1.3*S_;s+=cyl(6,2.5,z,1.3,.5,'#f3ead8')+`<path d="M${(X-rx).toFixed(1)} ${Y.toFixed(1)}A${rx.toFixed(1)} ${(rx*.95).toFixed(1)} 0 0 1 ${(X+rx).toFixed(1)} ${Y.toFixed(1)}Z" fill="${k===4?G:'#e9d9b5'}"/><circle cx="${X}" cy="${(Y-rx*.95-6).toFixed(1)}" r="5" fill="${GC}"/>`}
+  if(k>=3){const z=h+.16,[X,Y]=P(6,2.5,z+.5),rx=1.2247*1.3*S_;s+=cyl(6,2.5,z,1.3,.5,'#f3ead8')+`<path d="M${(X-rx).toFixed(1)} ${Y.toFixed(1)}A${rx.toFixed(1)} ${(rx*.95).toFixed(1)} 0 0 1 ${(X+rx).toFixed(1)} ${Y.toFixed(1)}Z" fill="${gen?SCOL[gen][0]:k===4?G:'#e9d9b5'}"/><circle cx="${X}" cy="${(Y-rx*.95-6).toFixed(1)}" r="5" fill="${GC}"/>`}
   if(k===4)[[2,.5],[10,.5],[2,4.5]].forEach(([x,y])=>{const [X,Y]=P(x,y,h+.16);s+=`<path d="M${X} ${Y}v-34" stroke="#555" stroke-width="2"/><path d="M${X} ${Y-34}h16l-4 5 4 5h-16z" fill="#2f8f57"/>`});
   add(8.5,s)}}
  // restaurant
@@ -1019,16 +1077,16 @@ function resortSVG(T,built,name){
  const cl=[[150,90,1],[620,60,.8],[1250,80,1.1]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})" opacity=".9"><ellipse rx="60" ry="18" fill="#fff"/><ellipse cx="-28" cy="-10" rx="30" ry="20" fill="#fff"/><ellipse cx="20" cy="-14" rx="34" ry="24" fill="#fff"/></g>`).join('');
  return cl+g+it.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')+L.join('');
  }finally{ANIMC=sA}}
-const rView=(T,built,name)=>`<div class="visit"><svg viewBox="-170 20 1790 1180" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${resortSVG(T||{},built,name)}</svg></div>`;
+const rView=(T,built,name,gen=0)=>`<div class="visit"><svg viewBox="-170 20 1790 1180" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${resortSVG(T||{},built,name,gen)}</svg></div>`;
 const RDEMO={lobby:3,rest:3,spa:2,lagoon:4,villas:3,garden:4,beach:3,marina:3};
 let RST=null,RBUSY=false;
-const RERR={already:'أنت عضو في منتجع من قبل',stars:'تحتاج فندقك يكون ٣ نجوم على الأقل',notfound:'ما لقينا منتجع بهذا الكود، أو صار خاص',full:'المنتجع مكتمل (٥ أعضاء)',need3:'البناء يبدأ لما يصيرون ٣ أعضاء',fund:'الصندوق المشترك ما يكفي',max:'وصل لأعلى مستوى',notboss:'بس أكبر مساهم يقدر يغيّر طريقة التقسيم',wait:'تقدر تغيّر التقسيم مرة كل ٢٤ ساعة',nomember:'أنت مو عضو في منتجع'};
+const RERR={already:'أنت عضو في منتجع من قبل',stars:'تحتاج فندقك يكون ٣ نجوم على الأقل',notfound:'ما لقينا منتجع بهذا الكود، أو صار خاص',full:'المنتجع مكتمل (٥ أعضاء)',need3:'البناء يبدأ لما يصيرون ٣ أعضاء',fund:'الصندوق المشترك ما يكفي',max:'وصل لأعلى مستوى',notboss:'بس أكبر مساهم يقدر يغيّر طريقة التقسيم',wait:'تقدر تغيّر التقسيم مرة كل ٢٤ ساعة',notfull:'لازم كل أقسام المنتجع تكون بأعلى مستوى',fundgen:'الصندوق ما يكفي لتكلفة الهدم',maxgen:'المنتجع وصل لأعلى جيل',nomember:'أنت مو عضو في منتجع'};
 const rErr=e=>{const m=(e&&e.message)||'';const k=Object.keys(RERR).find(k=>m.includes(k));return k?RERR[k]:(/function|schema|exist|404/i.test(m)?'المنتجعات تحتاج تحديث قاعدة البيانات':'صار خطأ، جرّب مرة ثانية')};
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
 function rShare(st,m){const M=st.members||[],tot=M.reduce((a,x)=>a+ +x.contrib,0);return (st.mode==='equal'||!tot)?1/M.length:(+m.contrib)/tot}
 function rPend(){const st=RST;if(!st)return 0;const M=st.members||[],me=M.find(m=>m.user_id===USER.id);if(!me)return 0;if(M.length<3||!st.spent)return +me.pending;const mins=Math.min(720,Math.max(0,(Date.now()+st._off-Date.parse(me.last_claim))/6e4));return +me.pending+Math.floor(st.spent*RRATE*mins*rShare(st,me))}
 const hrsLeft=ms=>{const tm=Math.ceil(ms/6e4),h=Math.floor(tm/60),m=tm%60;return h?`${h} ساعة${m?' و'+m+' دقيقة':''}`:`${m} دقيقة`};
-function rLog(l){const p=(l.msg||'').split('|');const u=escH(l.username||'');return p[0]==='create'?`${u} أنشأ المنتجع`:p[0]==='join'?`${u} انضم للمنتجع`:p[0]==='leave'?`${u} طلع من المنتجع`:p[0]==='give'?`${u} ساهم بـ ${fmt(+p[1])}`:p[0]==='up'?`${u} طوّر ${rName(p[1])} إلى ${TN[+p[2]]}`:p[0]==='mode'?`${u} غيّر التقسيم إلى ${p[1]==='equal'?'بالتساوي':'حسب المساهمة'}`:u}
+function rLog(l){const p=(l.msg||'').split('|');const u=escH(l.username||'');return p[0]==='create'?`${u} أنشأ المنتجع`:p[0]==='join'?`${u} انضم للمنتجع`:p[0]==='leave'?`${u} طلع من المنتجع`:p[0]==='give'?`${u} ساهم بـ ${fmt(+p[1])}`:p[0]==='up'?`${u} طوّر ${rName(p[1])} إلى ${TN[+p[2]]}`:p[0]==='vote'?`${u} ${p[1]==='1'?'صوّت مع الهدم وإعادة البناء':'سحب صوته'}`:p[0]==='rebuild'?`🏗️ انهدم المنتجع وانبنى الجيل ${+p[1]+1}`:p[0]==='mode'?`${u} غيّر التقسيم إلى ${p[1]==='equal'?'بالتساوي':'حسب المساهمة'}`:u}
 function rShow(h,keep){const mb=$('mbox'),sc=keep?mb.scrollTop:0;modal(h,m=>{m.classList.add('wide');m.onclick=e=>{const b=e.target.closest('[data-r]');if(b&&!b.disabled)rAct(b.dataset.r,b)}});mb.scrollTop=sc}
 const RFOOT=`<div class="mfoot"><button class="btn s" data-r="close">إغلاق</button></div>`;
 async function openResort(keep){
@@ -1047,15 +1105,18 @@ function rLobby(){const st=palaceStars(),ok=st>=3;
 function rMain(keep){const st=RST,M=st.members||[],n=M.length,me=M.find(m=>m.user_id===USER.id)||{contrib:0},boss=M[0];
  const on=n>=3,built=on||st.spent>0,rate=on?st.spent*RRATE:0,pend=rPend(),modeLeft=Date.parse(st.mode_at)+864e5-(Date.now()+st._off);
  const wa=`https://wa.me/?text=${encodeURIComponent(`انضم لمنتجعي «${st.name}» في فندق الأحلام 🏝️\nكود الدعوة: ${st.code}\nhttps://hotelgame.vercel.app`)}`;
- let h=`<h2>${escH(st.name)}</h2><div class="sub">${n}/5 أعضاء · ${st.open?'مفتوح للكل':'خاص بكود'} · الكود: <b dir="ltr">${st.code}</b></div>`;
+ const gR=RGEN();
+ let h=`<h2>${escH(st.name)}</h2><div class="sub">${starsHTML(rStars(st.tiers),gR).replace(/<svg/g,'<svg width="15" height="15"')} ${gR?'الجيل '+(gR+1)+' · ':''}${n}/5 أعضاء · ${st.open?'مفتوح للكل':'خاص بكود'} · الكود: <b dir="ltr">${st.code}</b></div>`;
  if(!on)h+=`<div class="rcard warn"><b>${built?'الأرباح متوقفة':'بانتظار الأعضاء'}</b>${built?'عدد الأعضاء نزل عن ٣، والأرباح ترجع لما يكتمل العدد.':'المنتجع يظهر لكن البناء ما يبدأ إلا لما تصيرون ٣ أعضاء.'} باقي ${3-n}. أرسل الكود لأصحابك.</div>`;
- h+=rView(st.tiers,built,st.name);
+ h+=rView(st.tiers,built,st.name,gR);
  h+=`<div class="rstat"><div>الصندوق المشترك<b>${fmt(st.fund)}</b></div><div>دخل المنتجع<b>${fmt(rate*60)}/س</b></div><div>نصيبك<b>${Math.round(rShare(st,me)*100)}%</b></div></div>`;
  h+=`<div class="rcard"><div class="rrow"><div style="flex:2"><b>أرباحك الجاهزة</b><span id="rpend" style="font:900 20px Cairo">${fmt(pend)}</span> <small>(تتجمع لين ١٢ ساعة)</small></div><button class="btn" data-r="claim" ${pend<1?'disabled':''}>استلم</button></div></div>`;
  h+=`<div class="rcard"><b>ساهم في الصندوق المشترك</b><small>كل ما زادت مساهمتك زاد نصيبك (إذا كان التقسيم حسب المساهمة). الفلوس تروح للصندوق وتنصرف على التطوير.</small><div class="rrow" style="margin-top:6px">${[1000,10000,100000].map(a=>`<button class="btn s" data-r="give" data-a="${a}" ${S.coins<a?'disabled':''}>${fmt(a)}</button>`).join('')}</div><div class="rrow" style="margin-top:6px"><input class="rin" id="ramt" type="number" min="1" inputmode="numeric" placeholder="مبلغ ثاني" style="flex:2;margin:0"><button class="btn s" data-r="givec">ساهم</button></div></div>`;
  h+=`<div class="rcard"><b>الأعضاء</b><div class="list">${M.map((m,i)=>`<div class="it ${m.user_id===USER.id?'got':''}"><div class="tx"><b>${i===0&&+m.contrib>0?'👑 ':''}${escH(m.username)}</b>${m.user_id===USER.id?'':`<small class="seen">${seenTxt(m.seen)}</small>`}<small>ساهم بـ ${fmt(m.contrib)}</small></div><span class="tag">${Math.round(rShare(st,m)*100)}%</span></div>`).join('')}</div></div>`;
  h+=`<div class="rcard"><b>تقسيم الأرباح: ${st.mode==='equal'?'بالتساوي':'حسب المساهمة'}</b><small>أكبر مساهم (${escH(boss.username)}) هو اللي يقرر، والتغيير مرة كل ٢٤ ساعة.</small>${boss.user_id===USER.id?`<button class="btn s" data-r="mode" style="width:100%;margin-top:6px" ${modeLeft>0?'disabled':''}>${modeLeft>0?'تقدر تغيّر بعد '+hrsLeft(modeLeft):'غيّر إلى '+(st.mode==='equal'?'حسب المساهمة':'بالتساوي')}</button>`:''}</div>`;
  h+=`<div class="rcard"><b>تطوير المنتجع (من الصندوق)</b>${on?'':'<small>التطوير يفتح لما تصيرون ٣ أعضاء.</small>'}<div class="list" style="margin-top:6px">${RSL.map(s=>{const k=+st.tiers[s.id]||0,c=k<4?rCost(s.id,k+1):0;return `<div class="it"><div class="tx"><b>${s.n} <small>${k?TN[k]:'غير مبني'}</small></b><small>${k<4?(k?'التالي: '+TN[k+1]+' · ':'')+'التكلفة '+fmt(c):'أعلى مستوى'} · ${s.d}</small></div>${k<4?`<button class="btn" data-r="up" data-id="${s.id}" ${!on||st.fund<c?'disabled':''}>${k?'طوّر':'ابنِ'}</button>`:'<span class="tag">✓</span>'}</div>`}).join('')}</div></div>`;
+ if(gR<5){const full=RSL.every(s=>(+st.tiers[s.id]||0)>=4),cost=25e6*25**gR,fok=st.fund>=cost,yes=M.filter(m=>m.vote).length,need=Math.floor(n/2)+1,mine=!!me.vote;
+  h+=`<div class="rcard"><b>🏗️ اهدم المنتجع وابنوا جيل أكبر</b><small>الجيل الجديد يكمل من حيث وقفتوا: الدخل الحالي يستمر، والأقسام ترجع للمستوى الأول بأسعار ×25 ودخل ×25، ونجومه تصير ${SNAME[gR+1]}. الصندوق ما ينخصم منه شي.</small><div class="list" style="margin-top:6px"><div class="it ${full?'got':''}"><div class="tx"><b>${full?'✓':'✗'} كل الأقسام بأعلى مستوى</b><small>${RSL.filter(s=>(+st.tiers[s.id]||0)>=4).length}/8</small></div></div><div class="it ${fok?'got':''}"><div class="tx"><b>${fok?'✓':'✗'} الصندوق يوصل ${fmt(cost)}</b><small>الصندوق الحين: ${fmt(st.fund)}</small></div></div><div class="it"><div class="tx"><b>الأصوات: ${yes} من ${need} مطلوبة</b><small>${M.filter(m=>m.vote).map(m=>escH(m.username)).join('، ')||'ما أحد صوّت للحين'}</small></div></div></div>${mine?`<button class="btn s" data-r="unvote" style="width:100%;margin-top:6px">اسحب صوتي</button>`:`<button class="btn" data-r="vote" style="width:100%;margin-top:6px" ${full&&fok&&n>=3?'':'disabled'}>صوّت مع الهدم</button>`}</div>`}
  h+=`<div class="rcard"><b>ادعُ أصحابك</b><div class="rrow"><a class="btn" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">أرسل بالواتساب</a><button class="btn s" data-r="copy">انسخ الكود</button></div></div>`;
  if(st.log&&st.log.length)h+=`<div class="rcard"><b>آخر الأحداث</b>${st.log.map(l=>`<div class="rlog">${rLog(l)}</div>`).join('')}</div>`;
  h+=`<div class="mfoot"><button class="btn s" data-r="refresh">تحديث</button><button class="btn s" data-r="leave">اطلع من المنتجع</button><button class="btn s" data-r="close">إغلاق</button></div>`;
@@ -1072,6 +1133,7 @@ async function rAct(a,b){if(RBUSY)return;
   else if(a==='join'||a==='joinid'){const code=a==='join'?($('rcode').value||'').trim():'';if(a==='join'&&!code)throw{message:'code'};await pushLB(true);await rpc('rs_join',{p_code:code,p_id:a==='joinid'?b.dataset.id:null,p_username:USER.name});toast('انضممت للمنتجع!')}
   else if(a==='give'||a==='givec'){const amt=Math.floor(a==='give'?+b.dataset.a:+$('ramt').value);if(!(amt>0))throw{message:'amt'};if(S.coins<amt)throw{message:'coins'};await rpc('rs_contribute',{p_amount:amt});S.coins-=amt;save();push();renderTop();toast(`ساهمت بـ ${fmt(amt)} في الصندوق المشترك`)}
   else if(a==='up'){await rpc('rs_upgrade',{p_slot:b.dataset.id});toast(`تم تطوير ${rName(b.dataset.id)}!`)}
+  else if(a==='vote'||a==='unvote'){const r=await rpc('rs_vote',{p_vote:a==='vote'});toast(r==='rebuilt'?'🏗️ انهدم المنتجع! ابدأوا بناء الجيل الجديد':a==='vote'?'صوّتت مع الهدم':'سحبت صوتك')}
   else if(a==='mode'){await rpc('rs_mode',{p_mode:RST.mode==='equal'?'contrib':'equal'});toast('تغيّرت طريقة تقسيم الأرباح')}
   else if(a==='claim'){const v=+await rpc('rs_claim')||0;if(v>0){S.coins+=v;S.earned+=v;bump('earn',v);save();push();bumpCoins();renderTop();toast(`${COIN} استلمت ${fmt(v)} من المنتجع`)}else toast('ما فيه أرباح جاهزة')}
   else if(a==='leave'){const v=+await rpc('rs_leave')||0;if(v>0){S.coins+=v;S.earned+=v;save();push();renderTop()}RST=null;toast('طلعت من المنتجع')}
@@ -1086,12 +1148,12 @@ async function openLB(mode='lux'){
  if(!CLOUD){modal(head+`<div class="sub">الترتيب يشتغل في موقع اللعبة على الإنترنت مع الحسابات.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire);return}
  modal(head+`<div class="sub">لحظة… نجيب الترتيب</div>`,wire);
  await pushLB(true);
- const {data,error}=await sb.from('leaderboard').select('user_id,username,stars,lux,earned,updated_at').order(mode,{ascending:false}).limit(50);
+ const {data,error}=await sb.from('leaderboard').select('user_id,username,stars,lux,earned,updated_at,gen:snap->gen').order(mode,{ascending:false}).limit(50);
  if(error){modal(head+`<div class="sub">الترتيب مو جاهز بعد. لازم صاحب اللعبة يشغّل كود جدول الترتيب في Supabase.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire);return}
  const me=data.findIndex(r=>r.user_id===USER.id);let myRank=me+1;
  if(me<0){const mine=mode==='lux'?Math.round(ROOMS.reduce((a,r)=>a+roomLux(r),0)):Math.round(S.earned);const {count}=await sb.from('leaderboard').select('user_id',{count:'exact',head:true}).gt(mode,mine);myRank=(count||0)+1}
  const medal=i=>i<3?`<span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:${['#f1c84a','#c9ced3','#d08a4a'][i]};font:900 14px Cairo">${i+1}</span>`:`<span style="display:inline-block;width:28px;text-align:center;font:900 15px Cairo;opacity:.7">${i+1}</span>`;
- modal(head+`<div class="sub">اضغط على أي لاعب عشان تزور فندقه · ترتيبك: <b>#${myRank}</b>${mode==='lux'?' — الترتيب حسب فخامة الفندق كاملة':' — الترتيب حسب كل الأرباح'}</div><div class="list">${data.map((r,i)=>`<div class="it ${r.user_id===USER.id?'got':''}" ${r.user_id===USER.id?'':`data-visit="${escH(r.user_id)}" data-name="${escH(r.username)}" style="cursor:pointer"`}>${medal(i)}<div class="tx"><b>${escH(r.username)}${r.user_id===USER.id?' (أنت)':''}</b>${r.user_id===USER.id?'':`<small class="seen">${seenTxt(r.updated_at)}</small>`}<small>${starsHTML(+r.stars).replace(/<svg/g,'<svg width="13" height="13"')} · فخامة ${fmt(r.lux)} · أرباح ${fmt(r.earned)}</small></div>${r.user_id===USER.id?'':'<span class="tag">زُر ←</span>'}</div>`).join('')||'<div class="sub">ما فيه لاعبين بعد</div>'}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire)}
+ modal(head+`<div class="sub">اضغط على أي لاعب عشان تزور فندقه · ترتيبك: <b>#${myRank}</b>${mode==='lux'?' — الترتيب حسب فخامة الفندق كاملة':' — الترتيب حسب كل الأرباح'}</div><div class="list">${data.map((r,i)=>`<div class="it ${r.user_id===USER.id?'got':''}" ${r.user_id===USER.id?'':`data-visit="${escH(r.user_id)}" data-name="${escH(r.username)}" style="cursor:pointer"`}>${medal(i)}<div class="tx"><b>${escH(r.username)}${r.user_id===USER.id?' (أنت)':''}</b>${r.user_id===USER.id?'':`<small class="seen">${seenTxt(r.updated_at)}</small>`}<small>${starsHTML(+r.stars,r.user_id===USER.id?GEN():(r.gen!=null?+r.gen:(r.snap&&r.snap.gen)||0)).replace(/<svg/g,'<svg width="13" height="13"')} · فخامة ${fmt(r.lux)} · أرباح ${fmt(r.earned)}</small></div>${r.user_id===USER.id?'':'<span class="tag">زُر ←</span>'}</div>`).join('')||'<div class="sub">ما فيه لاعبين بعد</div>'}</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire)}
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>openNav(b.dataset.nav));
 function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector(`[data-nav="${k}"] .bd`);if(!e)return;e.classList.toggle('on',!!v);e.textContent=v===true?'!':v||''};
  set('ms',S.ms.list.filter(m=>!m.cl&&m.c>=m.n).length+((!S.ms.chest&&S.ms.list.every(m=>m.cl))?1:0)||0);
@@ -1099,11 +1161,11 @@ function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector
  const id=seasonNow();set('season',id&&!S.decor[seasonKey(id)]?true:0);set('ach',0);set('staff',0)}
 // ticking
 let lastReady='';
-setInterval(()=>{if(!STARTED)return;tickRS();tickEV();tickR();document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';['A','B','C'].forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
+setInterval(()=>{if(!STARTED)return;tickRS();tickEV();tickR();document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';SUITES().forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
 // boot
-function boot(){STARTED=true;
+function boot(){STARTED=true;refreshRooms();
 ensureMs();if(!S.offers.length){S.offers=[newOffer(),newOffer()];S.offerT=Date.now();save()}else tickOffers();autoMgr();vb=fitVB();renderWorld();renderPanel();setTimeout(checkAch,1500);
-lastReady=['A','B','C'].filter(id=>S.rent[id]&&S.rent[id].end<=Date.now()).join('');
+lastReady=SUITES().filter(id=>S.rent[id]&&S.rent[id].end<=Date.now()).join('');
 if(!S.intro)modal(`<div class="center"><div class="av">${GIFT}</div><h2>مبروك! هذا فندقك</h2><p style="line-height:1.8;font-weight:700">الفندق مؤثث بأثاث عادي. <b>أجّر الأجنحة الثلاثة للنزلاء</b> واجمع الإيجار، واستلم <b>دخل الزوار</b> من المطعم والمسبح، وخذ <b>مكافأتك اليومية</b>.<br>بعدها بع الأثاث القديم واشترِ أثاث أفخم: الجناح الأفخم إيجاره أعلى، والمجلس واللوبي والمطعم والحديقة ترفع نجوم الفندق ومكافأة الإيجار لكل الأجنحة.</p><button class="btn g" id="go" style="width:100%">يلا نبدأ</button></div>`,m=>m.querySelector('#go').onclick=()=>{S.intro=true;save();closeModal();openDaily()});
 }
 // ===== auth =====

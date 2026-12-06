@@ -170,7 +170,7 @@ svg .ap{animation:ap .7s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;t
 .seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;border:2px solid #e2cfa8;background:#fff;border-radius:10px;padding:7px;font:800 13px Cairo;cursor:pointer;color:var(--ink)}.seg button.on{background:#2f8f57;color:#fff;border-color:#2f8f57}
 .rstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.rstat div{background:#fff8ec;border:1px solid #ecdcc0;border-radius:12px;padding:6px;text-align:center;font:700 12px Cairo;color:#8a7350}.rstat b{display:block;font-size:16px;color:var(--ink)}
 .seen{display:flex!important;align-items:center;gap:5px;font:700 12px Cairo;color:#8a7350}.dot{width:9px;height:9px;border-radius:50%;background:#bbb;display:inline-block;flex:none}.dot.on{background:#2fbf63;box-shadow:0 0 0 3px #2fbf6333}
-.gbtn{margin-inline-start:6px;font:800 11px Cairo;padding:2px 8px;border-radius:999px;background:#efe4cf;color:#7a5a1a;white-space:nowrap}.gbtn.on{background:linear-gradient(#ffd86b,#f1b82a);color:#5b3f0a;animation:gp 1s ease-in-out infinite alternate}@keyframes gp{to{box-shadow:0 0 0 4px #f1c84a55}}
+.gbtn{display:inline-block;margin-inline-start:6px;font:800 11px Cairo;padding:2px 8px;border-radius:999px;background:#efe4cf;color:#7a5a1a;white-space:nowrap}.gbtn.on{background:linear-gradient(#ffd86b,#f1b82a);color:#5b3f0a;animation:gp 1s ease-in-out infinite alternate}@keyframes gp{to{transform:scale(1.07)}}
 .flv{display:flex;gap:3px;margin-top:6px}.flv span{flex:1;text-align:center;font:800 10.5px Cairo;padding:3px 0;border-radius:8px;background:#efe4cf;color:#a08a63}.flv span.on{background:#2f8f57;color:#fff}.flv span.leg.on{background:linear-gradient(#ffd86b,#e0a91f);color:#5b3f0a}.rcard.flash{box-shadow:0 0 0 4px #f1c84a}
 .lboxes{display:flex;gap:10px;justify-content:center;margin:10px 0}.lbox{border:0;background:#fff8ec;border-radius:16px;padding:8px;box-shadow:0 3px 0 #e2cfa8;cursor:pointer}.lbox svg{width:80px;height:80px}.lbox:disabled{opacity:.5}.lbox.open{transform:scale(1.15) rotate(-6deg);transition:.3s}
 .troom{background:linear-gradient(#5b3f2a,#3e2a1c);border-radius:16px;padding:10px;margin:8px 0}.tshelf-h{color:#f1c84a;font:900 14px Cairo;margin:6px 4px}.tshelf{display:flex;flex-wrap:wrap;gap:6px;background:#7a5236;border-bottom:6px solid #4a3220;border-radius:10px;padding:8px}.tcup{width:68px;text-align:center;opacity:.45}.tcup.on{opacity:1}.tcup small{display:block;color:#f6e9cf;font:700 10px Cairo;line-height:1.2}.troom .sub{color:#f6e9cf}
@@ -201,6 +201,7 @@ svg.anim .ledb{animation:led 1s steps(2) infinite}@keyframes led{50%{opacity:0}}
 .price{font:900 26px Cairo;text-align:center;margin:6px 0}
 @keyframes twk{50%{transform:scale(.3);opacity:.3}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.atabs.lbt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.atabs.lbt button{min-height:36px;padding:0 4px;font-size:13px}
 </style>
 </head>
 <body>
@@ -762,19 +763,37 @@ NIGHT=false;
 const view=$('view');
 let vb={x:0,y:0,w:VW,h:VH};
 function fitVB(){const W=Math.min(...WX()),ex=W<0?-W*29.45+40:0,w=VW-40+ex,h=w*(VH-60)/(VW-40);return {x:20-ex,y:40-(h-(VH-60))*.85,w,h}}
-function renderWorld(){
+// ===== perf: batched world render + throttled animation clock =====
+let rwQ=0,rwDirty=false,VIS=true;
+function renderWorld(){if(!VIS&&view.querySelector('svg.world')){rwDirty=true;return}if(rwQ)return;rwQ=requestAnimationFrame(()=>{rwQ=0;renderWorldNow()})}
+try{new IntersectionObserver(e=>{VIS=e[e.length-1].isIntersecting;if(VIS&&rwDirty){rwDirty=false;renderWorld()}},{rootMargin:'80px'}).observe(view)}catch(e){}
+const AFPS=((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3)?14:24;
+let aSvg=null,aClock=0,aList=[];
+function animBind(){const A=view.querySelector('svg.anim');aSvg=A;aClock=0;aList=[];if(!A)return;try{A.pauseAnimations&&A.pauseAnimations()}catch(e){}
+ try{aList=A.getAnimations?A.getAnimations({subtree:true}):[];aList.forEach(a=>{try{a.pause();a.currentTime=0}catch(e){}})}catch(e){aList=[]}}
+setInterval(()=>{if(!MOTION||document.hidden||!VIS||!aSvg||!aSvg.isConnected||view.classList.contains('moving')||$('modal').classList.contains('on'))return;
+ aClock+=1000/AFPS;try{aSvg.setCurrentTime&&aSvg.setCurrentTime(aClock/1000)}catch(e){}for(const a of aList){try{a.currentTime=aClock}catch(e){}}},Math.round(1000/AFPS));
+function mergeP(s){const re=/<(polygon|polyline) points="([^"]*)" ([^>]*?)\/>/g;let out='',last=0,run=null,m;
+ const flush=()=>{if(!run)return;out+=run.pts.length===1?run.raw:`<path d="${run.pts.map(q=>'M'+q+(run.tag==='polygon'?'Z':'')).join('')}" ${run.attr}/>`;run=null};
+ while((m=re.exec(s))){const [raw,tag,pts,attr]=m;const ok=!/opacity|url\(|class=|data-|filter|mask|clip|transform|style|rgba|hsla|#[0-9a-fA-F]{8}"|#[0-9a-fA-F]{4}"/.test(attr);
+  if(run&&m.index===last&&ok&&run.tag===tag&&run.attr===attr)run.pts.push(pts);
+  else{flush();out+=s.slice(last,m.index);if(ok)run={tag,attr,pts:[pts],raw};else out+=raw}
+  last=re.lastIndex}
+ flush();return out+s.slice(last)}
+function renderAnim(){const A=view.querySelector('svg.anim');if(!A||rwQ){renderWorld();return}if(!VIS){rwDirty=true;return}ANIMC=[];try{worldSVG()}catch(e){}const a=ANIMC.join('');ANIMC=null;A.innerHTML=a;animBind()}
+function renderWorldNow(){if(rwQ){cancelAnimationFrame(rwQ);rwQ=0}rwDirty=false;
  $('zmot').style.opacity=MOTION?1:.45;refreshRooms();view.style.background=SKY[GEN()];
- ANIMC=[];const w=worldSVG();const a=ANIMC?ANIMC.join(''):'';ANIMC=null;
+ ANIMC=[];const w=mergeP(worldSVG());const a=ANIMC?ANIMC.join(''):'';ANIMC=null;
  const V=`viewBox="${vbs(vb)}" preserveAspectRatio="xMidYMid meet"`;
  view.querySelectorAll('svg.world,svg.anim').forEach(e=>e.remove());
  view.insertAdjacentHTML('afterbegin',`<svg class="world" ${V}>${w}<rect x="-3000" y="-2000" width="9000" height="6000" fill="url(#sunL)" pointer-events="none"/></svg><svg class="anim${MOTION?'':' still'}" ${V} aria-hidden="true">${a}</svg>`);
  base={...vb};clearTimeout(commitT);
- const A=view.querySelector('svg.anim');if(A&&!MOTION&&A.pauseAnimations)A.pauseAnimations();
+ animBind();
 }
 let base=null,commitT=null;
 const OS=1.6;const ext=v=>({x:v.x-v.w*(OS-1)/2,y:v.y-v.h*(OS-1)/2,w:v.w*OS,h:v.h*OS});const vbs=v=>{const e=ext(v);return `${e.x.toFixed(1)} ${e.y.toFixed(1)} ${e.w.toFixed(1)} ${e.h.toFixed(1)}`};
 let lastCommit=0;
-function commitVB(){const L=view.querySelectorAll('svg.world,svg.anim');if(!L.length)return;lastCommit=performance.now();L.forEach(s=>{s.setAttribute('viewBox',vbs(vb));s.style.transform=''});base={...vb};view.classList.remove('moving');const A=view.querySelector('svg.anim');if(A&&MOTION&&A.unpauseAnimations)A.unpauseAnimations()}
+function commitVB(){const L=view.querySelectorAll('svg.world,svg.anim');if(!L.length)return;lastCommit=performance.now();L.forEach(s=>{s.setAttribute('viewBox',vbs(vb));s.style.transform=''});base={...vb};view.classList.remove('moving')}
 function setVB(){const s=view.querySelector('svg.world');if(!s)return;if(!base){commitVB();return}if(!view.classList.contains('moving')){view.classList.add('moving');const A=view.querySelector('svg.anim');if(A&&A.pauseAnimations)A.pauseAnimations()}
  const rc=view.getBoundingClientRect(),W=rc.width,Hh=rc.height,s0=Math.min(W/base.w,Hh/base.h),k=base.w/vb.w,ox=(W-base.w*s0)/2,oy=(Hh-base.h*s0)/2;
 const TR=`translate(${(ox*(1-k)+k*(base.x-vb.x)*s0).toFixed(1)}px,${(oy*(1-k)+k*(base.y-vb.y)*s0).toFixed(1)}px) scale(${k.toFixed(4)})`;view.querySelectorAll('svg.world,svg.anim').forEach(e=>e.style.transform=TR);
@@ -984,7 +1003,8 @@ const TOUR_ROUTES=[[[10.3,25.2],[10.3,15.3],[9.7,15.3],[9.7,25.2]],[[9.4,24.2],[
 function tourists(){const n=Math.max(1,Math.min(6,Math.floor(palaceStars()*(staffOn('guide')?1.4:1))));return animL(TOUR_ROUTES.slice(0,n).map((r,i)=>walker(r,personK(r[0][0],r[0][1],'tour'),30,i*.37%1)).join(''))}
 function tixBadge(){const v=visPending();const [X,Y0]=P(10,25.7,3.9);const Y=Y0+.3*S_;return `<g data-tix="1" style="cursor:pointer"><rect x="${X-70}" y="${Y-20}" width="140" height="40" rx="20" fill="${v>=1?'#f1c84a':'#fffaf1'}" stroke="#a97c12" stroke-width="2.5"/><text class="tixb" x="${X+12}" y="${Y+7}" font-family="Cairo,Tahoma" font-weight="900" font-size="17" text-anchor="middle" fill="#3a2715">${fmt(v)} زائر</text><g transform="translate(${X-64} ${Y-14}) scale(.7)">${TICKET.replace('<svg viewBox="0 0 40 40">','').replace('</svg>','')}</g></g>`}
 // seasons
-function hijri(){try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric'}).formatToParts(new Date());return {m:+p.find(x=>x.type==='month').value,d:+p.find(x=>x.type==='day').value}}catch(e){return {m:0,d:0}}}
+let HJC=null,HJT=0;function hijri(){const n=Date.now();if(HJC&&n-HJT<6e5)return HJC;HJT=n;return HJC=hijri0()}
+function hijri0(){try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric'}).formatToParts(new Date());return {m:+p.find(x=>x.type==='month').value,d:+p.find(x=>x.type==='day').value}}catch(e){return {m:0,d:0}}}
 const SEAS={ramadan:{name:'موسم رمضان',bonus:1.3,decor:'فوانيس وزينة رمضان',cost:3000},fitr:{name:'عيد الفطر',bonus:1.5,decor:'زينة العيد الملوّنة',cost:3500},adha:{name:'عيد الأضحى',bonus:1.5,decor:'زينة العيد الملوّنة',cost:3500},national:{name:'اليوم الوطني',bonus:1.4,decor:'أعلام خضراء وإنارة',cost:3000},founding:{name:'يوم التأسيس',bonus:1.3,decor:'أعلام وزينة التأسيس',cost:3000},winter:{name:'موسم الشتاء',bonus:1.15,decor:'مخيم كشتة بنار وقهوة',cost:2500},summer:{name:'موسم الصيف',bonus:1.2,decor:'مظلات ومراوح رذاذ',cost:2500}};
 function seasonNow(){const d=new Date(),m=d.getMonth()+1,dd=d.getDate(),h=hijri();
  if(h.m===9)return 'ramadan';if(h.m===10&&h.d<=4)return 'fitr';if(h.m===12&&h.d>=9&&h.d<=13)return 'adha';
@@ -1088,13 +1108,13 @@ let EVr='A';
 function fixEV(){if(!EV)return;const left=Math.max(0,EV.exp-Date.now());const rw=Math.round(evBase()*(1+left/EVDUR));const e=EVT[EV.k],rid=EV.rid;EV=null;const g=view.querySelector('[data-ev]');if(g)g.remove();S.coins+=rw;S.earned+=rw;S.stat.ev=(S.stat.ev||0)+1;bump('earn',rw);save();bumpCoins();renderTop();toast(`${COIN} صلّحت «${e.n}» في ${RM[rid].name}: +${fmt(rw)}${left>EVDUR*.6?' (سريع!)':''}`);checkAch()}
 // ===== visit other hotels =====
 let LB_SNAP=true;
-async function openVisit(uid,name){modal(`<h2>فندق ${escH(name)}</h2><div class="sub">لحظة… نجيب الفندق</div>`,()=>{});$('mbox').classList.add('wide');
+async function openVisit(uid,name,from){modal(`<h2>فندق ${escH(name)}</h2><div class="sub">لحظة… نجيب الفندق</div>`,()=>{});$('mbox').classList.add('wide');
  const {data,error}=await sb.from('leaderboard').select('snap,stars,lux,earned,updated_at').eq('user_id',uid).maybeSingle();
- const back=m=>{m.querySelector('#closeBtn').onclick=()=>{$('mbox').classList.remove('wide');openLB()}};
+ const back=m=>{m.querySelector('#closeBtn').onclick=()=>{$('mbox').classList.remove('wide');openLB(from||'lux')}};
  if(error||!data||!data.snap){modal(`<h2>فندق ${escH(name)}</h2><div class="sub">ما نقدر نعرض هذا الفندق الحين. لازم صاحبه يدخل اللعبة بعد آخر تحديث.</div><div class="mfoot"><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,back);return}
  const mine=S,ms=sel,mr=RSV,me=EV,mn=NIGHT;const vg=+data.snap.gen||0;S=Object.assign(DEF(),{tiers:data.snap.tiers||{},decor:data.snap.decor||{},staff:data.snap.staff||{},rent:data.snap.rent||{},title:data.snap.title||'',gen:vg});sel=null;RSV={};EV=null;ANIMC=null;let w='',VF;try{w=worldSVG();VF=fitVB()}finally{S=mine;sel=ms;RSV=mr;EV=me;NIGHT=mn;refreshRooms()}
  const f=VF;
- modal(`<h2>فندق ${escH(name)}</h2><div class="sub seen">${seenTxt(data.updated_at)}</div><div class="sub">${starsHTML(+data.stars,vg).replace(/<svg/g,'<svg width="15" height="15"')}${vg?' · الجيل '+(vg+1):''} · فخامة ${fmt(data.lux)} · أرباح ${fmt(data.earned)}${data.snap.title?' · لقبه: '+escH(data.snap.title):''}</div><div class="visit"><svg viewBox="${f.x} ${f.y} ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${w}</svg></div><details class="tdet"><summary>🏆 غرفة الجوائز عنده</summary>${trophyHTML(data.snap.ach||{},data.snap.tiers,vg,data.snap.title,false)}</details><div class="mfoot"><button class="btn" id="giftBtn2">🎁 أرسل هدية</button><button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,m=>{back(m);m.querySelector('#giftBtn2').onclick=()=>openGiftSend(uid,name)})}
+ modal(`<h2>فندق ${escH(name)}</h2><div class="sub seen">${seenTxt(data.updated_at)}</div><div class="sub">${starsHTML(+data.stars,vg).replace(/<svg/g,'<svg width="15" height="15"')}${vg?' · الجيل '+(vg+1):''} · فخامة ${fmt(data.lux)} · أرباح ${fmt(data.earned)}${data.snap.title?' · لقبه: '+escH(data.snap.title):''}</div><div class="visit"><svg viewBox="${f.x} ${f.y} ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:none">${w}</svg></div><details class="tdet"><summary>🏆 غرفة الجوائز عنده</summary>${trophyHTML(data.snap.ach||{},data.snap.tiers,vg,data.snap.title,false)}</details><div class="mfoot"><button class="btn" id="giftBtn2">🎁 أرسل هدية</button>${from==='friends'?'':'<button class="btn g" id="frBtn2">➕ أضف صديق</button>'}<button class="btn s" id="closeBtn">رجوع للترتيب</button></div>`,m=>{back(m);m.querySelector('#giftBtn2').onclick=()=>openGiftSend(uid,name);const fb=m.querySelector('#frBtn2');if(fb)fb.onclick=async()=>{fb.disabled=true;if(await addFriend(name))fb.textContent='✓ صار صديقك';else fb.disabled=false}})}
 // ===== hotel generations (demolish & rebuild) =====
 const rareList=()=>ROOMS.flatMap(r=>r.slots).filter(sl=>tierOf(sl.id)===5).map(sl=>({sl,v:Math.round(sl.base*55*GM()/10)*10}));
 const canGen=()=>GEN()<GMAX&&S.coins>=genCost()&&palaceStars()>=4.999;
@@ -1223,7 +1243,7 @@ function partySVG(){if(!partyOn())return '';let s='';const CC=['#ff4d6d','#f1c84
  return `<g style="pointer-events:none">${s}</g>`}
 // ===== VIP limousine =====
 let VIP=null;
-function tickVIP(){const now=Date.now();if(VIP){if(VIP.exp<now){VIP=null;renderWorld();toast('الضيف المهم مشى لأن ما أحد رحّب فيه')}return}
+function tickVIP(){const now=Date.now();if(VIP){if(VIP.exp<now){VIP=null;renderAnim();toast('الضيف المهم مشى لأن ما أحد رحّب فيه')}return}
  if(Math.random()<1/600&&SUITES().length){VIP={exp:now+120000};renderWorld();toast('🚘 وصل ضيف مهم بليموزين! رحّب فيه عند المواقف')}}
 const vipReward=()=>Math.max(800*GM(),Math.round(totalRent()*4/10)*10);
 function vipSVG(){if(!VIP)return '';const x0=12.75,y0=23.2,dx=((15.2-x0)*C_*S_).toFixed(1),dy=((15.2-x0)*S_/2).toFixed(1);
@@ -1253,7 +1273,7 @@ function trophyHTML(ach,tiers,gen,title,mine){const got=ACH.filter(a=>ach&&ach[a
  ${frare?`<div class="sub">✨ مرافق أسطورية: ${frare}</div>`:''}${title?`<div class="sub">اللقب: <b>${escH(title)}</b></div>`:''}</div>`}
 function openTrophy(){modal(`<h2>🏆 غرفة الجوائز</h2><div class="sub">هنا تنعرض كؤوسك وقطعك النادرة وأجيال فندقك، واللي يزور فندقك يشوفها.</div>${trophyHTML(S.ach,S.tiers,GEN(),S.title,true)}<div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal)}
 // ===== hotel street & resort ranking =====
-const LBHEAD=mode=>`<h2>ترتيب الفنادق</h2><div class="atabs" style="margin:8px 0 12px"><button data-lbm="lux" class="${mode==='lux'?'on':''}">الأفخم</button><button data-lbm="earned" class="${mode==='earned'?'on':''}">الأغنى</button><button data-lbm="street" class="${mode==='street'?'on':''}">الشارع</button><button data-lbm="resorts" class="${mode==='resorts'?'on':''}">المنتجعات</button></div>`;
+const LBHEAD=mode=>`<h2>ترتيب الفنادق</h2><div class="atabs lbt" style="margin:8px 0 12px"><button data-lbm="lux" class="${mode==='lux'?'on':''}">الأفخم</button><button data-lbm="earned" class="${mode==='earned'?'on':''}">الأغنى</button><button data-lbm="street" class="${mode==='street'?'on':''}">الشارع</button><button data-lbm="resorts" class="${mode==='resorts'?'on':''}">المنتجعات</button><button data-lbm="friends" class="${mode==='friends'?'on':''}">👥 الأصدقاء</button></div>`;
 const lbWire=m=>{$('mbox').classList.remove('wide');m.querySelectorAll('[data-lbm]').forEach(b=>b.onclick=()=>openLB(b.dataset.lbm));m.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>openVisit(b.dataset.visit,b.dataset.name));const c=m.querySelector('#closeBtn');if(c)c.onclick=closeModal};
 async function openStreet(){modal(LBHEAD('street')+`<div class="sub">لحظة… نجيب الشارع</div>`,lbWire);
  const {data,error}=await sb.from('leaderboard').select('user_id,username,stars,lux,updated_at,gen:snap->gen').order('lux',{ascending:false}).limit(30);
@@ -1293,7 +1313,7 @@ function thiefSVG(){if(!THIEF)return '';const a=P(1.5,25.2,0),b=P(9.6,20.5,0),c=
 const GD0=0;
 // ===== construction workers =====
 let BUILD=null;
-function startBuild(id){BUILD={id,until:Date.now()+2600};setTimeout(()=>{if(BUILD&&BUILD.until<=Date.now()+50){BUILD=null;renderWorld()}},2700)}
+function startBuild(id){BUILD={id,until:Date.now()+2600};setTimeout(()=>{if(BUILD&&BUILD.until<=Date.now()+50){BUILD=null;renderAnim()}},2700)}
 function buildSVG(GDv=0){if(!BUILD||BUILD.until<Date.now()||!SL[BUILD.id])return '';let pts;try{pts=prevPts(SL[BUILD.id])}catch(e){return ''}if(!pts||!pts.length)return '';
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);if(x2-x1>4){const c=(x1+x2)/2;x1=c-1.5;x2=c+1.5}if(y2-y1>4){const c=(y1+y2)/2;y1=c-1.5;y2=c+1.5}
  const gz=SL[BUILD.id].roomId==='G'?1:0;let s='';const h=1.8;
@@ -1331,7 +1351,7 @@ function weddingSVG(){if(!S.wed||(!wedOn()&&!wedReady()))return '';let s='';cons
 function smokeSVG(x,y,z=.4){const [X,Y]=P(x,y,z);let s='';for(let i=0;i<5;i++)s+=`<circle class="smk" style="animation-delay:-${(i*.6).toFixed(1)}s" cx="${(X+(i%2?3:-3)).toFixed(1)}" cy="${Y.toFixed(1)}" r="${6+i}" fill="#d9d9d9"/>`;return s}
 // ===== rain & rainbow =====
 let RAIN=null;
-function tickRain(){const now=Date.now();if(RAIN){if(RAIN.ph==='rain'&&now>RAIN.until){RAIN={ph:'bow',until:now+45000};renderWorld()}else if(RAIN.ph==='bow'&&now>RAIN.until){RAIN=null;renderWorld()}return}if(Math.random()<1/1800){RAIN={ph:'rain',until:now+90000};renderWorld();toast('🌧️ مطر خفيف على الفندق')}}
+function tickRain(){const now=Date.now();if(RAIN){if(RAIN.ph==='rain'&&now>RAIN.until){RAIN={ph:'bow',until:now+45000};renderAnim()}else if(RAIN.ph==='bow'&&now>RAIN.until){RAIN=null;renderAnim()}return}if(Math.random()<1/1800){RAIN={ph:'rain',until:now+90000};renderAnim();toast('🌧️ مطر خفيف على الفندق')}}
 function rainSVG(){if(!RAIN)return '';if(RAIN.ph==='rain')return `<g style="pointer-events:none"><rect x="-3000" y="-2000" width="9000" height="6000" fill="#4d6070" opacity=".12"/><rect class="rainr" x="-3000" y="-2000" width="9000" height="6000" fill="url(#rainP)"/></g>`;
  const [X,Y]=P(10,-6,4),C=['#ff4d4d','#ff9a3d','#ffe04d','#4dd06a','#4da3ff','#7a5cff'];return `<g style="pointer-events:none" opacity=".5">${C.map((c,i)=>`<path d="M${X-620+i*9} ${Y+260}A${620-i*9} ${520-i*9} 0 0 1 ${X+620-i*9} ${Y+260}" stroke="${c}" stroke-width="9" fill="none"/>`).join('')}</g>`}
 // ===== private island =====
@@ -1361,6 +1381,43 @@ function islandSVG(){let s='',it=[];const add=(d,v)=>it.push([d,v]);
 function openIsland(keep){const mb=$('mbox'),sc=keep?mb.scrollTop:0;if(!islOpen()){modal(`<h2>🏝️ الجزيرة الخاصة</h2><div class="sub">تفتح بعد ما يوصل فندقك للجيل الأخير (نجوم ألماسية). جزيرة في البحر تبني فيها فلل فوق الماء.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal);return}
  const ready=ISV.reduce((a,v)=>a+iAcc(v),0),rate=ISV.reduce((a,v)=>a+iRate(v),0);
  modal(`<h2>🏝️ الجزيرة الخاصة</h2><div class="sub">فلل فوق الماء بجسور خشب. كل فيلا تجيب دخل يتجمع لين ٦ ساعات. دخل الجزيرة: <b>${fmt(rate*60)}</b> بالساعة</div><div class="visit" style="background:linear-gradient(#8fd3f5,#cdeefd)"><svg viewBox="240 -60 1180 760" preserveAspectRatio="xMidYMid meet">${islandSVG()}</svg></div>${ready>=1?`<button class="btn" data-i="all" style="width:100%;margin:8px 0">استلم دخل الجزيرة · ${fmt(ready)}</button>`:''}${ISV.map((v,i)=>{const t=IT(v.id),nx=t<4?iPrice(v,t+1)-(t?Math.round(iPrice(v,t)*.5):0):0;return `<div class="rcard"><b>${v.bar?'🍹 بار الشاطئ':'🛖 فيلا '+(i+1)} <small>${t?(v.bar?['','كوخ','بار خشبي','بار فاخر','بار ذهبي'][t]:ILV[t]):'غير مبنية'}</small></b>${t?`<div class="rrow"><div style="flex:2">الدخل ${fmt(iRate(v)*60)} بالساعة · جاهز <b>${fmt(iAcc(v))}</b></div><button class="btn" data-i="col" data-id="${v.id}" ${iAcc(v)<1?'disabled':''}>استلم</button></div>`:''}${t<4?`<button class="btn ${t?'s':''}" data-i="buy" data-id="${v.id}" style="width:100%;margin-top:6px" ${S.coins<nx?'disabled':''}>${t?'طوّر':'ابنِ'} · ${COIN}${fmt(nx)}</button>`:'<div style="font-weight:800;color:#2f8f57">✓ أعلى مستوى</div>'}</div>`}).join('')}<div class="mfoot"><button class="btn s" data-i="close">إغلاق</button></div>`,m=>{m.classList.add('wide');m.onclick=e=>{const ic=e.target.closest('[data-ic]');if(ic){iCollect(ic.dataset.ic);openIsland(1);return}const b=e.target.closest('[data-i]');if(!b||b.disabled)return;const a=b.dataset.i;if(a==='close'){closeModal();return}if(a==='all')ISV.forEach(v=>iCollect(v.id,1)),toast('🏝️ استلمت دخل الجزيرة');else if(a==='col')iCollect(b.dataset.id);else if(a==='buy')iBuy(b.dataset.id);openIsland(1)}});mb.scrollTop=sc}
+// ===== friends ranking =====
+const FERR={notfound:'ما لقينا لاعب بهذا الاسم. تأكد من اسم المستخدم',self:'هذا أنت 😄',full:'وصلت الحد: ٥٠ صديق'};
+async function friendIds(){const {data,error}=await sb.from('friends').select('friend_id');if(error)throw error;return (data||[]).map(r=>r.friend_id)}
+async function addFriend(name){name=(name||'').trim();if(!name)return;try{const r=await rpc('friend_add',{p_name:name});toast(`👥 أضفت ${escH(r.name)} لأصدقائك`);return true}catch(e){const k=Object.keys(FERR).find(k=>String(e.message||'').includes(k));toast(k?FERR[k]:'ما قدرنا نضيفه، جرّب بعدين');return false}}
+async function openFriends(){const head=LBHEAD('friends');
+ const wire=m=>{$('mbox').classList.remove('wide');m.querySelectorAll('[data-lbm]').forEach(b=>b.onclick=()=>openLB(b.dataset.lbm));const c=m.querySelector('#closeBtn');if(c)c.onclick=closeModal;
+  const go=async()=>{const i=m.querySelector('#fname');if(!i||!i.value.trim())return;m.querySelector('#fadd').disabled=true;if(await addFriend(i.value))openFriends();else m.querySelector('#fadd').disabled=false};
+  const a=m.querySelector('#fadd');if(a)a.onclick=go;const i=m.querySelector('#fname');if(i)i.onkeydown=e=>{if(e.key==='Enter')go()};
+  m.querySelectorAll('[data-visit]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-unf]'))return;openVisit(b.dataset.visit,b.dataset.name,'friends')});
+  m.querySelectorAll('[data-unf]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await sb.from('friends').delete().eq('user_id',USER.id).eq('friend_id',b.dataset.unf);toast('شلته من أصدقائك');openFriends()})};
+ if(!CLOUD){modal(head+`<div class="sub">ترتيب الأصدقاء يشتغل في موقع اللعبة على الإنترنت مع الحسابات.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire);return}
+ modal(head+`<div class="sub">لحظة… نجيب أصدقاءك</div>`,wire);
+ let ids=[],rows=[];try{await pushLB(true);ids=await friendIds();const {data,error}=await sb.from('leaderboard').select('user_id,username,stars,lux,earned,updated_at,gen:snap->gen').in('user_id',[...ids,USER.id]).order('lux',{ascending:false});if(error)throw error;rows=data||[]}
+ catch(e){modal(head+`<div class="sub">ترتيب الأصدقاء مو جاهز بعد. لازم صاحب اللعبة يشغّل كود الأصدقاء في Supabase.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire);return}
+ const medal=i=>i<3?`<span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:${['#f1c84a','#c9ced3','#d08a4a'][i]};font:900 14px Cairo">${i+1}</span>`:`<span style="display:inline-block;width:28px;text-align:center;font:900 15px Cairo;opacity:.7">${i+1}</span>`;
+ const add=`<div class="rcard" style="margin-bottom:10px"><b>➕ أضف صديق</b><small>اكتب اسم المستخدم حقه (اللي يدخل فيه اللعبة). اسمك أنت: <b dir="ltr">${escH(USER.name)}</b> — عطه لأصحابك يضيفونك.</small><div style="display:flex;gap:8px;margin-top:8px"><input class="rin" id="fname" dir="ltr" maxlength="20" placeholder="username" style="flex:1;margin:0"><button class="btn g" id="fadd">أضف</button></div></div>`;
+ const list=rows.length>1?`<div class="list">${rows.map((r,i)=>{const me=r.user_id===USER.id;return `<div class="it ${me?'got':''}" ${me?'':`data-visit="${escH(r.user_id)}" data-name="${escH(r.username)}" style="cursor:pointer"`}>${medal(i)}<div class="tx"><b>${escH(r.username)}${me?' (أنت)':''}</b><small>${starsHTML(+r.stars,+r.gen||0).replace(/<svg/g,'<svg width="13" height="13"')} · فخامة ${fmt(r.lux)} · أرباح ${fmt(r.earned)}</small><small style="display:block">${seenTxt(r.updated_at)}</small></div>${me?'':`<button class="btn s" data-unf="${escH(r.user_id)}" title="شيله من الأصدقاء" style="min-width:40px;padding:0 10px">✕</button>`}</div>`}).join('')}</div>`:`<div class="sub" style="text-align:center;padding:14px 0">ما عندك أصدقاء للحين. أضف أصحابك بأسمائهم وتنافسوا بينكم! 👥</div>`;
+ modal(head+add+list+`<div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire)}
+// ===== developer announcements =====
+let ANNCHK=0,ANNQ=[],ISDEV=null;
+async function checkAnn(force){if(!CLOUD||!USER||(!force&&Date.now()-ANNCHK<300000))return;ANNCHK=Date.now();
+ try{const {data,error}=await sb.from('announcements').select('id,msg,created_at,until').gt('until',new Date().toISOString()).order('id',{ascending:true}).limit(10);if(error)return;
+  const seen=S.annSeen||[];ANNQ=(data||[]).filter(a=>!seen.includes(a.id))}catch(e){}}
+function showAnn(){if(!ANNQ.length||$('modal').classList.contains('on')||$('auth').style.display==='flex')return;const a=ANNQ.shift();
+ S.annSeen=[...(S.annSeen||[]),a.id].slice(-30);save();
+ modal(`<div class="center"><div style="font-size:54px;line-height:1">📢</div><h2>رسالة من مطوّر اللعبة</h2><div class="rcard" style="text-align:right;white-space:pre-wrap;line-height:1.9;font-weight:700;font-size:16px">${escH(a.msg)}</div><div class="mfoot"><button class="btn g" id="closeBtn">تمام 👍</button></div></div>`,m=>m.querySelector('#closeBtn').onclick=closeModal)}
+async function devCheck(){if(!CLOUD||!USER)return;try{ISDEV=!!(await rpc('is_dev'))}catch(e){ISDEV=false}if(ISDEV&&!$('devBtn')){const b=document.createElement('button');b.id='devBtn';b.textContent='📢 إعلان';b.onclick=openDev;$('logout').before(b)}}
+async function openDev(){const wire=m=>{m.querySelector('#closeBtn').onclick=closeModal;
+  m.querySelector('#apost').onclick=async()=>{const t=m.querySelector('#amsg').value.trim();if(!t)return toast('اكتب الرسالة أول');m.querySelector('#apost').disabled=true;try{await rpc('ann_post',{p_msg:t,p_hours:+m.querySelector('#ahrs').value});toast('📢 انتشر الإعلان لكل اللاعبين');openDev()}catch(e){toast('ما انتشر: '+escH(e.message||''));m.querySelector('#apost').disabled=false}};
+  m.querySelectorAll('[data-adel]').forEach(b=>b.onclick=async()=>{try{await rpc('ann_del',{p_id:+b.dataset.adel});toast('انحذف الإعلان');openDev()}catch(e){toast('ما انحذف')}})};
+ let L=[];try{const {data}=await sb.from('announcements').select('id,msg,until').gt('until',new Date().toISOString()).order('id',{ascending:false});L=data||[]}catch(e){}
+ const H=[[1,'ساعة'],[6,'٦ ساعات'],[24,'يوم'],[72,'٣ أيام'],[168,'أسبوع']];
+ modal(`<h2>📢 إعلان لكل اللاعبين</h2><div class="sub">الرسالة تطلع لكل لاعب مرة وحدة أول ما يفتح اللعبة (أو خلال ٥ دقايق إذا كان داخل). بعد المدة ما تطلع للي ما شافها.</div>
+ <div class="rcard"><textarea id="amsg" class="rin" maxlength="300" rows="4" placeholder="مثال: تحديث جديد! جربوا الجزيرة الخاصة 🏝️" style="width:100%;resize:vertical;font:700 15px Cairo;min-height:96px"></textarea>
+ <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><small>تظهر لمدة</small><select id="ahrs" class="rin" style="flex:1;margin:0">${H.map(([h,n])=>`<option value="${h}" ${h===24?'selected':''}>${n}</option>`).join('')}</select><button class="btn g" id="apost">انشر</button></div></div>
+ <div class="sub" style="margin-top:12px"><b>الإعلانات الشغّالة</b></div>${L.length?`<div class="list">${L.map(a=>`<div class="it"><div class="tx"><b style="white-space:pre-wrap">${escH(a.msg)}</b><small>تخلص بعد ${(()=>{const ms=Math.max(0,Date.parse(a.until)-Date.now()),d=Math.floor(ms/864e5);return d?d+' يوم':clock(ms)})()}</small></div><button class="btn s" data-adel="${a.id}">احذف</button></div>`).join('')}</div>`:'<div class="sub">ما فيه إعلانات شغّالة.</div>'}
+ <div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire)}
 // ===== online status =====
 function seenTxt(ts){const d=Date.now()-Date.parse(ts||0);if(!ts||isNaN(d))return 'آخر ظهور: غير معروف';if(d<150000)return '<span class="dot on"></span>متصل الآن';const m=Math.floor(d/6e4);const ar=(n,a,b,c)=>n===1?a:n===2?b:n<=10?`${n} ${c}`:`${n} ${a}`;const v=m<60?ar(Math.max(1,m),'دقيقة','دقيقتين','دقائق'):m<1440?ar(Math.floor(m/60),'ساعة','ساعتين','ساعات'):ar(Math.floor(m/1440),'يوم','يومين','أيام');return `<span class="dot"></span>آخر ظهور قبل ${v}`}
 setInterval(()=>{if(CLOUD&&USER&&!document.hidden)pushLB(true)},60000);
@@ -1505,7 +1562,7 @@ async function rAct(a,b){if(RBUSY)return;
 function openNav(k){({ms:openMs,ach:openAch,staff:openStaff,auc:openAuc,season:openSeason,lb:openLB,resort:()=>openResort(),fac:()=>openFac()})[k]()}
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function openLB(mode='lux'){
- if(mode==='street'&&CLOUD)return openStreet();if(mode==='resorts'&&CLOUD)return openResRank();
+ if(mode==='friends')return openFriends();if(mode==='street'&&CLOUD)return openStreet();if(mode==='resorts'&&CLOUD)return openResRank();
  const head=LBHEAD(mode);
  const wire=m=>{$('mbox').classList.remove('wide');m.querySelectorAll('[data-lbm]').forEach(b=>b.onclick=()=>openLB(b.dataset.lbm));m.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>openVisit(b.dataset.visit,b.dataset.name));const c=m.querySelector('#closeBtn');if(c)c.onclick=closeModal};
  if(!CLOUD){modal(head+`<div class="sub">الترتيب يشتغل في موقع اللعبة على الإنترنت مع الحسابات.</div><div class="mfoot"><button class="btn s" id="closeBtn">إغلاق</button></div>`,wire);return}
@@ -1524,7 +1581,7 @@ function navBadges(){ensureMs();const set=(k,v)=>{const e=document.querySelector
  const id=seasonNow();set('season',id&&!S.decor[seasonKey(id)]?true:0);set('ach',0);set('staff',0);set('fac',fReady())}
 // ticking
 let lastReady='';
-setInterval(()=>{if(!STARTED)return;tickRS();tickEV();tickR();tickF();tickVIP();checkGifts();tickThief();tickRain();if(S.wed&&S.wed.amt>0&&S.wed.until<=Date.now()&&!S.wed.shown){S.wed.shown=1;renderWorld();toast('💍 خلص العرس! استلم من الحديقة')}if(S.party&&S.party.until&&S.party.until<Date.now()&&!S.party.done){S.party.done=1;renderWorld();toast('🎉 خلصت الحفلة')}if(S.boost&&S.boost.until<Date.now()&&!S.boost.done){S.boost.done=1;renderWorld()}document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';SUITES().forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
+setInterval(()=>{if(!STARTED)return;tickRS();tickEV();tickR();tickF();tickVIP();checkGifts();checkAnn();showAnn();tickThief();tickRain();if(S.wed&&S.wed.amt>0&&S.wed.until<=Date.now()&&!S.wed.shown){S.wed.shown=1;renderWorld();toast('💍 خلص العرس! استلم من الحديقة')}if(S.party&&S.party.until&&S.party.until<Date.now()&&!S.party.done){S.party.done=1;renderAnim();toast('🎉 خلصت الحفلة')}if(S.boost&&S.boost.until<Date.now()&&!S.boost.done){S.boost.done=1;renderWorld()}document.querySelectorAll('.ocd').forEach(e=>e.textContent=clock(Math.max(0,+e.dataset.e-Date.now())));if(tickOffers()){if(!sel||RM[sel].type==='suite')renderPanel();toast('طلب حجز جديد وصل!')}const now=Date.now();let ready='';SUITES().forEach(id=>{const rt=S.rent[id];if(!rt)return;const left=rt.end-now;if(left<=0)ready+=id;document.querySelectorAll(`.cd[data-r="${id}"]`).forEach(e=>e.textContent=clock(Math.max(0,left)));document.querySelectorAll(`.pg[data-r="${id}"]`).forEach(e=>e.style.width=Math.min(100,100*(1-left/(rt.end-rt.start)))+'%');const b=view.querySelector(`.tbadge[data-r="${id}"] text`);if(b&&left>0)b.textContent=clock(left)});if(staffOn('mgr')||S.staff.mgr)autoMgr();const tb=view.querySelector('.tixb');if(tb)tb.textContent=fmt(visPending())+' زائر';document.querySelectorAll('.tixp').forEach(e=>e.textContent=fmt(visPending()));document.querySelectorAll('.tixc').forEach(e=>e.textContent=fmt(tixPending()));const ap=document.querySelector('.aucp');if(ap){const sl=aucSlot();if(sl)ap.textContent=fmt(aucPrice(sl));const al=document.querySelector('.aucl');if(al)al.textContent=clock(winStart()+WIN-Date.now())}if(now%15000<1000)renderTop();if(ready!==lastReady){lastReady=ready;renderWorld();renderPanel()}},1000);
 // boot
 function boot(){STARTED=true;refreshRooms();setTimeout(streakTick,800);
 ensureMs();if(!S.offers.length){S.offers=[newOffer(),newOffer()];S.offerT=Date.now();save()}else tickOffers();autoMgr();vb=fitVB();renderWorld();renderPanel();setTimeout(checkAch,1500);
@@ -1550,7 +1607,7 @@ async function afterLogin(user,fresh){USER={id:user.id,name:(user.user_metadata&
  S=Object.assign(DEF(),data&&data.data?data.data:{});if(!data){dirty=true;await push()}
  $('auth').style.display='none';$('acct').innerHTML=`<span>${USER.name}</span> <span id="cloud" class="cloud ok">☁ محفوظ</span> <button id="logout">خروج</button>`;$('acct').style.display='flex';
  $('logout').onclick=async()=>{await push();await sb.auth.signOut();location.reload()};
- if(!STARTED)boot();else{renderWorld();renderPanel()}pushLB(true)}
+ if(!STARTED)boot();else{renderWorld();renderPanel()}pushLB(true);devCheck();checkAnn(true)}
 if(CLOUD){sb.auth.getSession().then(({data})=>{if(data&&data.session)afterLogin(data.session.user,false);else authUI('in')})}
 else boot();
 }

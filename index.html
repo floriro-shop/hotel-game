@@ -272,7 +272,8 @@ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 {
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
-const fmt=n=>Math.abs(n)>=1e9?(n/1e9).toFixed(Math.abs(n)>=1e11?0:2).replace(/\.?0+$/,'')+' مليار':Math.round(n).toLocaleString('en-US');
+const trimD=v=>{const s=v.toFixed(Math.abs(v)>=100?0:2);return s.includes('.')?s.replace(/\.?0+$/,''):s};
+const fmt=n=>{const a=Math.abs(n);return a>=1e12?trimD(n/1e12)+' تريليون':a>=1e9?trimD(n/1e9)+' مليار':Math.round(n).toLocaleString('en-US')};
 
 // ================= art primitives =================
 const S_=34,C_=0.866,X0=821,Y0=185,VW=1530,VH=1050;
